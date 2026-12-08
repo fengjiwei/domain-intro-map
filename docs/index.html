@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>领域入门图谱</title>
+<style>
+:root{
+  --bg:#f7f8fa; --card:#ffffff; --text:#1f2933; --muted:#6b7280; --line:#e5e7eb; --soft:#f1f3f6;
+  --meta:#2563eb; --l1:#059669; --l2:#d97706; --l3:#db2777;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;height:100dvh}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);font-size:15px;line-height:1.75;display:flex;flex-direction:column;overflow:hidden;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+
+/* ---------- 顶部 ---------- */
+header{flex:0 0 auto;background:var(--card);border-bottom:1px solid var(--line);padding:0 32px}
+.title-row{display:flex;align-items:baseline;gap:14px;padding-top:12px;flex-wrap:wrap}
+.title-row h1{font-size:19px;font-weight:650}
+.title-row span{color:var(--muted);font-size:13px}
+.tabs{display:flex;gap:6px;margin-top:10px;overflow-x:auto}
+.tab{padding:8px 16px 10px;border-radius:8px 8px 0 0;color:var(--muted);white-space:nowrap;border-bottom:2px solid transparent}
+.tab:hover{background:var(--soft)}
+.tab.active{color:var(--text);font-weight:600;border-bottom-color:var(--text)}
+main{flex:1;min-height:0;position:relative}
+footer.credit{flex:0 0 auto;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);background:var(--card);color:var(--muted);font-size:12px;padding:7px 32px}
+footer.credit b{font-weight:600;color:var(--text)}
+footer.credit a{color:inherit;text-decoration:none}
+footer.credit a:hover{color:var(--meta)}
+.page{display:none;height:100%;overflow:auto;padding:28px 32px}
+.page.active{display:block}
+#page-graph.active{display:flex;padding:0;overflow:hidden}
+
+/* ---------- 通用 ---------- */
+.lk{cursor:pointer;border-bottom:1px dotted #b0b7c0}
+.lk:hover{color:var(--meta);border-bottom-color:var(--meta)}
+.lead{max-width:900px;color:var(--muted);margin-bottom:22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px}
+.tag{display:inline-block;font-size:12px;padding:1px 9px;border-radius:999px;color:#fff;vertical-align:middle}
+.tag.meta{background:var(--meta)} .tag.l1{background:var(--l1)} .tag.l2{background:var(--l2)} .tag.l3{background:var(--l3)}
+.sec-title{font-size:13px;color:var(--muted);letter-spacing:.06em;margin:18px 0 6px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid;border-radius:999px;padding:2px 12px;margin:0 6px 6px 0;font-size:14px;background:#fff}
+.chip[data-id]{cursor:pointer}
+.chip[data-id]:hover{background:var(--soft)}
+.chip .note{color:var(--muted);font-size:12px}
+.arrow{color:#9aa3ad;margin:0 2px}
+h2.block{font-size:17px;margin:26px 0 14px}
+
+/* ---------- 组合图谱 ---------- */
+.graph-scroll{flex:1;min-width:0;overflow:auto;background:var(--card)}
+.graph-inner{position:relative;display:grid;grid-template-columns:repeat(4,minmax(170px,1fr));gap:52px;padding:28px 56px 40px;min-height:100%;align-content:start}
+.col-h{font-size:13px;color:var(--muted);letter-spacing:.1em;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.col-h i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.node{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 14px;margin-bottom:14px;transition:opacity .18s,box-shadow .18s,transform .18s}
+.node i{width:9px;height:9px;border-radius:50%;flex:0 0 auto;background:currentColor}
+.node small{color:var(--muted);font-size:12px;margin-left:auto}
+.node b{font-weight:inherit}
+.node:hover{box-shadow:0 2px 10px rgba(0,0,0,.1);transform:translateX(2px)}
+.node.hl{box-shadow:0 0 0 2px currentColor}
+.node.sel{box-shadow:0 0 0 3px currentColor}
+.node.sel b{font-weight:600}
+.node.dim{opacity:.22}
+.node.meta{color:var(--meta)} .node.lv1{color:var(--l1)} .node.lv2{color:var(--l2)} .node.lv3{color:var(--l3)}
+#edges{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.edge{fill:none;stroke:#cfd5dc;stroke-width:1.4;transition:opacity .18s}
+.edge.hl{stroke-width:2.6}
+.edge.dim{opacity:.1}
+.edge.meta{stroke:var(--meta)} .edge.lv1{stroke:var(--l1)} .edge.lv2{stroke:var(--l2)} .edge.lv3{stroke:var(--l3)}
+.panel{flex:0 0 410px;border-left:1px solid var(--line);background:var(--card);padding:26px 28px;overflow:auto}
+.panel-empty{color:var(--muted);padding-top:60px;text-align:center;line-height:2.4}
+.panel h2{font-size:21px;margin-bottom:6px}
+.panel .name-sub{color:var(--muted);font-size:14px;margin-bottom:8px}
+.panel p{margin-bottom:10px}
+.panel details{border-top:1px dashed var(--line);padding-top:10px;margin-top:14px}
+.panel summary{cursor:pointer;font-weight:600}
+.panel .ans{margin-top:8px;color:#374151}
+.box{border-left:3px solid;padding:8px 14px;margin:12px 0;border-radius:0 8px 8px 0}
+.box.weak{border-color:var(--l2);background:#fff7ed}
+.box.deep{border-color:var(--l1);background:#ecfdf5}
+.box.gap{border-color:var(--l3);background:#fdf2f8}
+.panel ul{padding-left:20px;margin-bottom:10px}
+
+/* ---------- 应用地图 ---------- */
+.meta-bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.meta-btn{border:1px solid var(--meta);color:var(--meta);border-radius:999px;padding:3px 16px;background:#fff;transition:.15s}
+.meta-btn:hover{background:#eff6ff}
+.meta-btn.on{background:var(--meta);color:#fff}
+.meta-btn.used{box-shadow:0 0 0 3px #bfdbfe}
+.hint{font-size:13px;color:var(--muted);margin-bottom:16px}
+.app-detail{display:none;background:var(--card);border:1px solid var(--meta);border-radius:12px;padding:16px 20px;margin-bottom:20px}
+.app-detail.show{display:block}
+.app-detail h3{font-size:17px;margin-bottom:4px}
+.app-detail .close{float:right;color:var(--muted);font-size:13px}
+.app-detail .close:hover{color:var(--text)}
+.cat{margin-bottom:24px}
+.cat h3{font-size:16px;margin-bottom:12px;display:flex;align-items:baseline;gap:10px}
+.cat h3 span{font-size:13px;color:var(--muted);font-weight:400}
+.app-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.app-card{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;transition:.18s}
+.app-card:hover{box-shadow:0 3px 12px rgba(0,0,0,.08);transform:translateY(-1px)}
+.app-card.sel{border-color:var(--text);box-shadow:0 0 0 2px var(--text)}
+.app-card.dim{opacity:.3}
+.app-card b{display:block;font-weight:600;margin-bottom:8px}
+.dots{display:flex;flex-wrap:wrap;gap:5px}
+.dot{font-size:12px;border:1px solid;border-radius:999px;padding:0 8px}
+
+/* ---------- 元概念 / 规则 / 辨析 / 演化 ---------- */
+.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+.meta-card h3{font-size:18px;color:var(--meta);margin-bottom:6px}
+.meta-card .kw{font-size:13px;color:var(--muted);margin-top:12px}
+.rule{display:grid;grid-template-columns:1fr 44px 1.3fr;gap:12px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
+.rule:first-child{border-top:0}
+.rule .a{color:#b45309;font-weight:600}
+.rule .b{color:#065f46}
+.rule .ar{text-align:center;color:#9aa3ad;font-size:22px}
+.cf .pair{font-size:17px;font-weight:600}
+.cf .vs{color:#9aa3ad;font-weight:400;margin:0 8px}
+.cf .common{color:var(--muted);margin:4px 0 6px}
+.cf table{width:100%;border-collapse:collapse;margin:8px 0 10px}
+.cf th,.cf td{border-top:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+.cf th{color:var(--muted);font-weight:500;width:88px}
+.cf .one{background:var(--soft);border-radius:8px;padding:8px 14px}
+.tl{position:relative;margin-left:12px;padding-left:28px;border-left:2px solid var(--line);max-width:920px}
+.tl-item{position:relative;margin-bottom:24px}
+.tl-item::before{content:"";position:absolute;left:-35px;top:9px;width:12px;height:12px;border-radius:50%;background:var(--l3);border:2px solid #fff;box-shadow:0 0 0 2px var(--l3)}
+.tl-item .y{font-size:18px;font-weight:650;color:var(--l3);margin-right:10px}
+.tl-item .ev{font-weight:600}
+.tl-item dl{display:grid;grid-template-columns:110px 1fr;gap:2px 12px;margin-top:6px;font-size:14px}
+.tl-item dt{color:var(--muted)}
+
+/* ---------- 练习 ---------- */
+.quiz-wrap{max-width:960px}
+.score{display:none;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 22px;margin-bottom:18px;font-size:16px}
+.score.show{display:block}
+.q{margin-bottom:14px}
+.q .no{font-size:13px;color:var(--muted)}
+.q .f{margin:6px 0 8px}
+.opt{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:4px 16px;margin:0 8px 8px 0;background:#fff}
+.opt:hover:not(:disabled){background:var(--soft)}
+.opt.picked{border-color:var(--text);box-shadow:0 0 0 2px var(--text)}
+.opt.right{border-color:var(--l1);background:#ecfdf5;box-shadow:0 0 0 2px var(--l1)}
+.opt.wrong{border-color:#dc2626;background:#fef2f2;box-shadow:0 0 0 2px #dc2626}
+.opt:disabled{cursor:default}
+.explain{display:none;margin-top:6px;padding:10px 14px;border-radius:8px;font-size:14px}
+.explain.show{display:block}
+.explain.ok{background:#ecfdf5}
+.explain.bad{background:#fef2f2}
+.btn{border:1px solid var(--text);border-radius:999px;padding:6px 24px;background:var(--text);color:#fff}
+.btn.ghost{background:#fff;color:var(--text)}
+.btn-bar{display:flex;gap:10px;margin-top:14px}
+@media (max-width:1100px){.panel{flex-basis:300px}.graph-inner{gap:22px;padding:22px 20px;grid-template-columns:repeat(4,minmax(150px,1fr))}}
+
+/* ---------- 移动端 / 竖屏平板 ---------- */
+@media (max-width:940px){
+  header{padding:0 14px}
+  .title-row{padding-top:10px;gap:6px}
+  .title-row h1{font-size:16px}
+  .title-row span{font-size:12px}
+  .tabs{margin-top:8px;gap:4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{padding:7px 12px 9px;font-size:14px}
+  .page{padding:18px 15px}
+  .lead{font-size:14px;margin-bottom:16px}
+  .card{padding:15px 16px}
+  h2.block{font-size:16px;margin:22px 0 12px}
+  .grid2{grid-template-columns:1fr;gap:12px}
+  .app-grid{grid-template-columns:1fr}
+  .app-card:hover{transform:none;box-shadow:none}
+  .meta-btn{padding:3px 13px;font-size:14px}
+  footer.credit{padding:7px 15px}
+
+  /* 图谱:4 列横向网格改为竖向堆叠,面板下移 */
+  #page-graph.active{display:block;overflow:auto;padding:0}
+  .graph-scroll{flex:none;width:100%;overflow:visible}
+  .graph-inner{grid-template-columns:1fr;gap:0;padding:16px 40px 22px 15px}
+  .col-h{margin-top:22px}
+  .col-h:first-child{margin-top:0}
+  .node{margin-bottom:10px}
+  .node:hover{transform:none;box-shadow:none}
+  .node small{font-size:11px}
+  .panel{flex:none;border-left:0;border-top:1px solid var(--line);padding:20px 15px;overflow:visible}
+  .panel h2{font-size:19px}
+  .panel-empty{padding-top:12px}
+
+  /* 组合规则:左右并排改为上下 */
+  .rule{grid-template-columns:1fr;gap:2px;padding:12px 0}
+  .rule .ar{text-align:left;font-size:0}
+  .rule .ar::before{content:"↓";font-size:20px;color:#9aa3ad}
+
+  /* 易混辨析表格收窄 */
+  .cf table{font-size:13px}
+  .cf th{width:60px}
+  .cf th,.cf td{padding:6px 6px}
+
+  /* 演化史:标签与内容上下排列 */
+  .tl{margin-left:6px;padding-left:22px}
+  .tl-item::before{left:-29px}
+  .tl-item dl{grid-template-columns:1fr;gap:0}
+  .tl-item dt{margin-top:6px;font-size:13px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="title-row"><h1 id="pageTitle"></h1><span id="pageScope"></span></div>
+  <nav class="tabs" id="tabs"></nav>
+</header>
+<main>
+  <section class="page active" id="page-graph">
+    <div class="graph-scroll"><div class="graph-inner" id="graphInner"></div></div>
+    <aside class="panel" id="panel"></aside>
+  </section>
+  <section class="page" id="page-apps">
+    <p class="lead">先点一个应用卡片,看它的公式、原理和实用技巧;或者点上方的元概念按钮,把用到它的应用亮起来。卡片上的彩色小标签,是它用到的“积木”。</p>
+    <div class="meta-bar" id="metaBar"></div>
+    <div class="app-detail" id="appDetail"></div>
+    <div id="appGroups"></div>
+  </section>
+  <section class="page" id="page-meta">
+    <p class="lead" id="metaLead"></p>
+    <div class="grid2" id="metaGrid"></div>
+  </section>
+  <section class="page" id="page-rules">
+    <p class="lead">把一个东西调大,另一个东西会跟着变。记住这几条,遇到没见过的说法也能推个大概。</p>
+    <div class="card" id="ruleList"></div>
+  </section>
+  <section class="page" id="page-confuse">
+    <p class="lead">每组两个词看起来很像。先看共同点,再逐行对比,最后用一句话记住它们的区别。</p>
+    <div class="grid2" id="cfGrid"></div>
+  </section>
+  <section class="page" id="page-history">
+    <p class="lead">每一次大的进步,都是改了某一块积木。看年份、事件,以及它改了哪个元概念。</p>
+    <div class="tl" id="timeline"></div>
+  </section>
+  <section class="page" id="page-quiz">
+    <div class="quiz-wrap" id="quizWrap"></div>
+  </section>
+</main>
+<footer class="credit" id="credit"></footer>
+
+<script>
+const DATA = {
+  title: "AI 入门 · 组合图谱",
+  scope: "以大语言模型(聊天类 AI)为主线;图像、声音类 AI 只在应用地图里出现",
+  meta: [
+    {id:"data", name:"数据", plain:"机器学习用的全部例子:别人写过的文章、对话、图片和它们的说明。", metaphor:"一本超厚的习题册,后面还带着标准答案。"},
+    {id:"param", name:"参数", plain:"机器内部亿万个可以微调的小旋钮,旋钮的位置决定了它怎么回答。", metaphor:"调音台上密密麻麻的推子,每个推子位置不同,出来的声音就不同。"},
+    {id:"goal", name:"目标", plain:"一把尺子,用来量机器每次猜得离正确答案有多远。", metaphor:"射箭的靶心:每射一箭,都量一下离靶心几厘米。"},
+    {id:"train", name:"训练", plain:"不停地让机器猜、量它错多少、把旋钮往少错的方向拧一点,重复亿万次。", metaphor:"学骑自行车:车把歪了就微调,摔几次就会了。"},
+    {id:"ctx", name:"上下文", plain:"此刻摆在机器面前、它能看见的全部内容,包括你刚说的话。", metaphor:"开卷考试时桌上摊开的那几页纸,纸以外的它一概不知。"},
+    {id:"gen", name:"生成", plain:"按可能性大小挑出一小块内容,再挑下一小块,一个接一个往外吐。", metaphor:"输入法的联想词:你选一个,它接着再联想下一个。"},
+    {id:"compute", name:"算力", plain:"开动旋钮机器、以及拧旋钮所需要的计算能力和时间。", metaphor:"厨房的灶火:火越大菜熟得越快,但燃气费也越高。"},
+    {id:"feedback", name:"反馈", plain:"人对机器给出的结果好坏的评价。", metaphor:"教练站在旁边说“这一下对”“那一下不对”。", note:"检验时补上:检验“人类反馈强化学习”时发现,只有“数据”表达不了“人对结果好坏的评价”,所以补上这个元概念。"}
+  ],
+  terms: [
+    // ---------- L1 ----------
+    {id:"model", name:"模型", level:1,
+      formula:[{id:"param", note:"调好的一整套"}],
+      brief:"一组已经调好的旋钮,可以直接拿来干活。",
+      metaphor:"装修完工的房子,可以直接入住。",
+      examples:["ChatGPT 背后的 GPT-4o。","DeepSeek、通义千问、豆包,都是模型的名字。"],
+      weakness:"因为它是“调好的一整套旋钮”,所以学到的知识都冻在旋钮里,不重新训练就停在训练那一天。",
+      deeper:"参数量(比如 7B、70B)就是旋钮的数量,B 代表十亿。",
+      faq:{q:"模型和 AI 是一回事吗?", a:"模型是 AI 的一种,也是现在普通人接触最多的那种。早期还有靠人手写规则“遇到 A 就做 B”的 AI。"}},
+    {id:"predict", name:"预测", level:1,
+      formula:[{id:"param"},{id:"ctx"}],
+      brief:"机器看完前面的内容,给“下一块可能是什么”逐个打分。",
+      metaphor:"输入法在你打完“今天天气真”之后,弹出“好”“不错”“热”。",
+      examples:["搜索框的自动补全。","手机输入法的联想词。"],
+      weakness:"因为它只根据上下文打分,所以上下文里没有的信息,它只能靠猜。",
+      deeper:"这些分数叫“概率分布”,所有可能性的分数加起来等于 1。",
+      faq:{q:"AI 不是在思考吗,怎么只是在预测下一块?", a:"“预测下一块”是它的基本动作。把亿万次这样的动作连起来,再加上训练时学到的大量规律,看起来就像在思考。"}},
+    {id:"loss", name:"损失", level:1,
+      formula:[{id:"goal"},{id:"data", note:"标准答案"}],
+      brief:"把“这次猜错了多少”变成一个具体的数字。",
+      metaphor:"射完一箭,量一下离靶心几厘米。",
+      examples:["让模型接着写“床前明月”,它给“光”打 0.9 分,损失就小;打 0.1 分,损失就大。"],
+      weakness:"因为它是按尺子量的,所以尺子选错,训练方向就跟着错:只量“下一块像不像”,不量“说的是不是真的”。",
+      deeper:"最常用的尺子叫“交叉熵”,在大模型的技术报告里经常出现。",
+      faq:{q:"损失是花了多少钱吗?", a:"不是。它只衡量“错得多离谱”,和费用无关。"}},
+    {id:"prompt", name:"提示词", level:1,
+      formula:[{id:"ctx"},{id:"gen", note:"用来引导"}],
+      brief:"你写给机器、用来引导它生成内容的那段话。",
+      metaphor:"交给装修师傅的要求单:写得越具体,做出来越接近你想要的。",
+      examples:["“把这段话翻译成英文,语气正式。”","“你是一位资深编辑,请指出这篇作文的三个问题。”"],
+      weakness:"因为它只是上下文的一部分,所以写得含糊,生成的结果就跟着含糊。",
+      deeper:"给例子、设角色、把任务拆成步骤,这些“提示词技巧”其实都是在改写上下文。",
+      faq:{q:"提示词是不是越长越好?", a:"不是。关键是信息全、要求清楚。无关的内容反而会分散注意力,把重点冲淡。"}},
+    {id:"token", name:"Token", alias:"词元", level:1,
+      formula:[{id:"data", note:"文字"},{id:"gen", note:"最小单位"}],
+      brief:"文字被切成的小块,机器每次只读一块、只吐一块。",
+      metaphor:"乐高积木:一句话由许多小块拼成,一块可能是一个字、半个词或者一个标点。",
+      examples:["英文 unbelievable 常被切成 un、believ、able 三块。","中文“人工智能”可能被切成“人工”和“智能”两块。"],
+      weakness:"因为它是按块处理的,所以对“有几个字”“有几个字母”这类问题天然不敏感。",
+      deeper:"切块的规则叫“分词器”。收费和上下文长度,都是按块数计算的。",
+      faq:{q:"为什么 AI 经常数错字数?", a:"因为它看到的是块而不是字,一块不一定等于一个字。让它写代码去数,就会准得多。"}},
+
+    // ---------- L2 ----------
+    {id:"llm", name:"大语言模型", level:2,
+      formula:[{id:"predict"},{id:"param", note:"很多"},{id:"data", note:"海量"},{id:"compute"}],
+      brief:"旋钮极多、读过海量文字、专门预测下一块的模型。",
+      metaphor:"读遍整座图书馆的接话高手,你说上半句,它接下半句。",
+      examples:["GPT-4o、Claude、DeepSeek、通义千问、豆包。"],
+      weakness:"因为它靠“读得多”来得分的,所以读得少的东西,比如新知识和冷门知识,它接得差。",
+      deeper:"参数规模从十几亿到上千亿不等;“规模越大能力越强”的规律叫“缩放定律”。",
+      faq:{q:"“大”指的是什么?", a:"主要指三点:参数多、训练数据多、训练时用的算力多。"}},
+    {id:"pretrain", name:"预训练", level:2,
+      formula:[{id:"train"},{id:"data", note:"海量通用"},{id:"loss"}],
+      brief:"用海量通用材料,反复“猜下一块、量损失、拧旋钮”,把旋钮从随机调成能用。",
+      metaphor:"从小学到高中的通识教育:什么都学一遍,先打好底子。",
+      examples:["一个模型的预训练,通常要读数万亿个词元。","通常需要成千上万张显卡连续跑几周。"],
+      weakness:"因为它用的是通用材料,所以什么都会一点,但未必符合人的口味和要求。",
+      deeper:"预训练之后,还可以再用某个领域的材料接着训练,常被称为“继续预训练”。",
+      faq:{q:"预训练好的模型可以直接聊天吗?", a:"通常不行。它只会“接话”,还需要后面的调教,才会变成有问必答的助手。"}},
+    {id:"finetune", name:"微调", level:2,
+      formula:[{id:"model", note:"已经预训练过"},{id:"train"},{id:"data", note:"少量专用"}],
+      brief:"拿一个已经调好的模型,用少量专门材料再把旋钮拧一拧。",
+      metaphor:"医学院毕业后再去规培:底子不变,专攻某一科。",
+      examples:["用几千条法律问答,微调出一个法律助手。","让模型学会用某家公司的口吻回复客户。"],
+      weakness:"因为它是在原来的旋钮上继续拧,所以专用材料太少没效果,太多又会把原来的通用能力拧歪。",
+      deeper:"把通用能力拧歪的现象叫“灾难性遗忘”。常用的省钱办法是 LoRA:只拧一小部分新增的旋钮。",
+      faq:{q:"微调和直接在提示词里写要求,有什么区别?", a:"微调改的是旋钮,训练一次长期有效;提示词只改当前上下文,每次都要写。"}},
+    {id:"hallucination", name:"幻觉", level:2,
+      formula:[{id:"predict"},{id:"gen", note:"只挑最顺的"}],
+      brief:"机器按“顺不顺”挑出了听起来合理、实际上不成立的内容。",
+      metaphor:"爱面子的导游:不知道也硬编一个答案,而且说得很自信。",
+      examples:["编造出不存在的论文标题和链接。","把某本书的作者说错,还说得有板有眼。"],
+      weakness:"因为挑的标准是“像”,所以越冷门、越新的问题越容易编。",
+      deeper:"缓解办法:要求它给出处并自己核实;接上外部资料(见 RAG);需要稳定结果时,让它挑得更固定一些。",
+      faq:{q:"AI 为什么会一本正经地胡说?", a:"因为它的基本动作是挑“最像的下一块”,而不是去查“是不是真的”。"}},
+    {id:"cot", name:"思维链", level:2,
+      formula:[{id:"prompt"},{id:"gen", note:"一步步写"}],
+      brief:"让机器先把中间步骤写出来,再给最终答案。",
+      metaphor:"数学考试写演算过程:一步步写下来,比心算更不容易错。",
+      examples:["在题目后面加一句“请一步一步思考”。","推理模型默认会先输出一大段思考过程,再给答案。"],
+      weakness:"因为步骤是一块一块生成的,所以前面一步写错,后面会顺着错下去。",
+      deeper:"专门训练模型“先想再答”,就得到了推理模型。",
+      faq:{q:"让它一步一步想,真的有用吗?", a:"对数学、逻辑和多步规划类问题有用;对简单问题只是更慢、更贵。"}},
+    {id:"rewardmodel", name:"奖励模型", level:2,
+      formula:[{id:"feedback"},{id:"data"},{id:"model"}],
+      brief:"专门给回答打分的模型,它的打分习惯来自人对大量回答好坏的评价。",
+      metaphor:"照着评委的打分习惯,训练出来的“代班评委”。",
+      examples:["训练 InstructGPT 时,先让人给多个回答排序,再用这些排序训练奖励模型。"],
+      weakness:"因为它是模仿人的打分,所以人打分时的偏向它也会学到,还可能被“专门讨好评委”的回答钻空子。",
+      deeper:"被钻空子的现象叫“奖励破解”,有时也被称为“奖励黑客”。",
+      faq:{q:"为什么不直接让人给每个回答打分?", a:"人的打分太慢、太贵。训练一个代班评委,就可以不限次数地打分。"}},
+    {id:"embedding", name:"嵌入", level:2,
+      formula:[{id:"model"},{id:"token", note:"变成坐标"}],
+      brief:"把每个词元变成一串数字坐标,意思相近的词,坐标也相近。",
+      metaphor:"把所有词语摆进一张大地图:“猫”和“狗”是邻居,“猫”和“飞机”隔得很远。",
+      examples:["谷歌 2013 年提出的 word2vec。","现在的搜索、推荐和 RAG,都靠嵌入来做“找相似”。"],
+      weakness:"因为它用坐标表示意思,所以一句话里细微的差别,比如一个“不”字,可能在坐标上被抹平。",
+      deeper:"比较两个坐标有多近,常用“余弦相似度”。",
+      faq:{q:"嵌入和 Token 有什么区别?", a:"Token 是切好的文字块;嵌入是给这块文字标上的数字坐标。"}},
+    {id:"retrieval", name:"检索", level:2,
+      formula:[{id:"token", note:"问题切成块"},{id:"data", note:"外部资料"},{id:"goal", note:"量有多接近"}],
+      brief:"把你的问题和外部资料都切成小块,按“有多接近”挑出最接近的几段。",
+      metaphor:"查字典:先按拼音翻到那一页,而不是从第一页翻到最后。",
+      examples:["搜索引擎返回相关网页。","企业知识库根据问题,找出相关的制度条文。"],
+      weakness:"因为它按“意思相近”找,所以资料里没有的就找不到,问题表达不准也会找偏。",
+      deeper:"怎么量“接近”?常用做法是把每个词元变成数字坐标(见嵌入),再比较坐标之间的距离。专门存放这些坐标、并且能快速查找的软件,叫“向量数据库”。",
+      gap:"拼 RAG 时发现缺中间环节:有了嵌入,还缺“按坐标到资料里去找”这个动作,所以补上“检索”。",
+      faq:{q:"检索和搜索有什么区别?", a:"搜索是检索的一种。这里特指“按意思相近”去找资料,而不只是匹配关键词。"}},
+    {id:"contextwindow", name:"上下文窗口", level:2,
+      formula:[{id:"ctx"},{id:"token"},{id:"compute", note:"限制了长度"}],
+      brief:"机器一次能看见的内容上限,按词元数计算。",
+      metaphor:"办公桌的大小:桌面就那么大,摊不下的材料这次就看不到。",
+      examples:["早期模型的窗口只有大约四千个词元。","后来的模型达到几十万,甚至上百万个词元。"],
+      weakness:"因为窗口有上限,所以超出窗口的对话它就忘了;长材料中间的内容也容易被忽略。",
+      deeper:"“中间的内容容易被忽略”这个现象,研究者给它起名叫 lost in the middle。",
+      faq:{q:"窗口越大越好吗?", a:"大窗口能装更多资料,但更贵、更慢,而且中间部分更容易被忽略。"}},
+    {id:"tooluse", name:"工具调用", level:2,
+      formula:[{id:"prompt", note:"告诉它有哪些工具"},{id:"gen", note:"按规定格式"},{id:"model"}],
+      extra:"额外条件:外部有现成的程序可以调用。",
+      brief:"机器不直接回答,而是输出“我要用哪个工具、参数是什么”,由外部程序执行后把结果交回来。",
+      metaphor:"厨师不自己种菜,而是喊一声“帮我拿三颗葱”,配菜员送来后接着炒。",
+      examples:["聊天机器人调用联网搜索。","让它查天气、做计算、运行一段代码。"],
+      weakness:"因为工具是人写好、再靠文字说明告诉它的,所以说明写得含糊,它就会用错工具或传错参数。",
+      deeper:"MCP 是 2024 年出现的一种统一工具接口标准(年份待核实),目的是让模型用同一种方式接上各种工具。",
+      faq:{q:"工具是 AI 自己做的吗?", a:"不是。工具是人预先写好的程序,AI 只负责决定什么时候用、怎么用。"}},
+
+    // ---------- L3 ----------
+    {id:"rlhf", name:"RLHF", alias:"人类反馈强化学习", level:3,
+      formula:[{id:"rewardmodel"},{id:"finetune"},{id:"train", note:"按得分拧"}],
+      brief:"用奖励模型当评委,不断让模型回答、打分、拧旋钮,使回答更符合人的喜好。",
+      metaphor:"学徒做菜,师傅试吃打分,学徒按分数不断改做法。",
+      examples:["2022 年的 InstructGPT 用这个方法让模型学会听指令。","ChatGPT 那种“有问必答、语气礼貌”的风格,主要来自这一步。"],
+      weakness:"因为评委是模仿人口味的奖励模型,所以调完的模型往往更保守、爱说套话、过度礼貌。",
+      deeper:"后来出现的 DPO(2023 年)省掉了奖励模型,直接用“成对比较好坏”的数据来训练。",
+      faq:{q:"这一步让模型更聪明了吗?", a:"主要是更“听话”、更合人口味,知识并没有变多。"}},
+    {id:"rag", name:"RAG", alias:"检索增强生成", level:3,
+      formula:[{id:"retrieval"},{id:"prompt"},{id:"gen"},{id:"llm"}],
+      brief:"先去外部资料里找出相关内容,再连同问题一起交给模型,让它据此生成答案。",
+      metaphor:"开卷考试:先翻书找到那一页,再照着写答案。",
+      examples:["企业知识库问答;聊天机器人上传文件后回答问题。","带来源链接的 AI 搜索摘要。"],
+      weakness:"因为答案来自检索到的那几段,所以找错了或找漏了,后面的生成就跟着错。",
+      deeper:"进阶做法:让模型自己判断“找到的资料够不够,要不要再找一次”。",
+      faq:{q:"RAG 和微调,哪个好?", a:"要补新知识、要出处,用 RAG;要改说话风格和格式,用微调。两者也可以一起用。"}},
+    {id:"agent", name:"智能体", level:3,
+      formula:[{id:"tooluse"},{id:"cot"},{id:"llm"}],
+      extra:"额外条件:可以循环执行,直到任务完成。",
+      brief:"让模型自己拆任务、调用工具、看结果、再决定下一步,一直循环到任务完成。",
+      metaphor:"派一个实习生去办事:他自己查资料、自己打电话,做完一步看结果再想下一步,你只给目标。",
+      examples:["让它“查三家机票的价格,整理成一张表”。","自动写代码、运行、再自己修错的编程智能体。"],
+      weakness:"因为它是多步循环,所以一步出错会被后面放大,步数越多越难控制,花费也越高。",
+      deeper:"给智能体的“岗位说明”通常写成系统提示词,规定它能用哪些工具、什么情况下要停下来问人。",
+      faq:{q:"智能体和普通聊天有什么区别?", a:"聊天只输出文字;智能体会动手:调用工具、执行多步、根据结果调整。"}},
+    {id:"reasoning", name:"推理模型", level:3,
+      formula:[{id:"cot"},{id:"finetune"},{id:"train", note:"按答对与否给奖励"},{id:"compute", note:"想得久"}],
+      brief:"回答前先花很长时间生成思考过程,并且专门训练过“怎么想”的模型。",
+      metaphor:"考试时先在草稿纸上演算很久,再写答案;简单题也要演算,所以交卷更慢。",
+      examples:["OpenAI 的 o1(2024 年)。","DeepSeek-R1(2025 年)。"],
+      weakness:"因为它靠“想得久”换正确率,所以回答慢、费用高,而且想的过程也可能绕进死胡同。",
+      deeper:"训练时用“最终答案对不对”作为奖励,这是它和 RLHF 的主要区别。",
+      faq:{q:"推理模型是不是全面更强?", a:"在数学、代码、逻辑难题上明显更强;简单问答只是更慢、更贵。"}}
+  ],
+
+  categories: [
+    {id:"c1", name:"日常写作与问答"},
+    {id:"c2", name:"办公与学习"},
+    {id:"c3", name:"基于资料的问答"},
+    {id:"c4", name:"图像、声音与视频"},
+    {id:"c5", name:"自动化、选型与安全"}
+  ],
+  apps: [
+    {id:"ask", cat:"c1", name:"百科问答、问常识", formula:[{id:"data"},{id:"param"},{id:"ctx"},{id:"gen"}],
+     principle:"模型根据训练时读到的内容,结合你的问题生成回答。",
+     tip:"事实类问题追问一句“你确定吗?依据是什么?”,关键数字自己再搜一遍核对。"},
+    {id:"email", cat:"c1", name:"写邮件和通知", formula:[{id:"prompt"},{id:"gen"}],
+     principle:"把收件人、目的、要点放进上下文,模型按要求生成文字。",
+     tip:"写清三件事:发给谁、什么语气、多长。再附一份你以前写过的范例,效果更好。"},
+    {id:"polish", cat:"c1", name:"润色改写", formula:[{id:"ctx"},{id:"prompt"},{id:"gen"}],
+     principle:"原文进入上下文,模型按你提出的改法重新生成一遍。",
+     tip:"贴上原文,说明“意思不变,改得更简洁(或更正式)”,并指出你最不满意的那一点。"},
+    {id:"translate", cat:"c1", name:"翻译", formula:[{id:"ctx"},{id:"gen"}],
+     principle:"模型从海量双语材料里学到两种语言的对应关系,据此生成另一种语言的下一块。",
+     tip:"先贴一个你喜欢的句子作为风格样板,再说“按这个风格翻译”。"},
+    {id:"summarize", cat:"c1", name:"长文总结", formula:[{id:"contextwindow"},{id:"prompt"},{id:"gen"}],
+     principle:"文章放进上下文窗口,模型按要求压缩成要点。",
+     tip:"先让它“列出 5 个要点”,确认后再让它“按这些要点写 100 字摘要”。超长文章分段总结再合并。"},
+    {id:"brainstorm", cat:"c1", name:"头脑风暴、起名字", formula:[{id:"prompt"},{id:"gen"}],
+     principle:"生成时每次挑的内容不完全一样,同一个问题可以得到多种方案。",
+     tip:"直接要数量:“给我 20 个方案,分成 3 种风格”。先要数量,再挑质量。"},
+
+    {id:"minutes", cat:"c2", name:"会议纪要", formula:[{id:"contextwindow"},{id:"prompt"},{id:"gen"}],
+     principle:"把转成文字的录音放进上下文,让模型按指定格式整理。",
+     tip:"要求按“结论 / 待办(写明负责人和时间)/ 待讨论”三类输出,比只说“帮我整理”准得多。"},
+    {id:"excel", cat:"c2", name:"表格公式", formula:[{id:"prompt"},{id:"gen"}],
+     principle:"把列名和想要的结果描述给模型,它生成对应的公式并解释。",
+     tip:"贴上“列名 + 一行示例数据 + 想要的结果”,并要求它解释公式的每一部分。"},
+    {id:"ppt", cat:"c2", name:"PPT 大纲", formula:[{id:"prompt"},{id:"cot"}],
+     principle:"先让模型分步搭出结构,再逐页填充内容。",
+     tip:"先只要大纲,改到满意后再说“按这个大纲逐页写出要点”。不要指望一步到位。"},
+    {id:"learn", cat:"c2", name:"学新概念", formula:[{id:"prompt"},{id:"ctx"},{id:"gen"}],
+     principle:"模型把训练时学到的知识,按你要求的难度重新讲一遍。",
+     tip:"让它“用生活里的例子讲给 12 岁的人听,讲完出 3 道题考我”,答错了再让它针对错题讲解。"},
+    {id:"code", cat:"c2", name:"写代码、查报错", formula:[{id:"ctx"},{id:"gen"},{id:"tooluse"}],
+     principle:"模型读过海量代码,根据上下文续写代码或解释报错信息。",
+     tip:"贴上完整报错和相关代码,要求“先解释原因,再给出修改,最后说明怎么验证”。"},
+    {id:"resume", cat:"c2", name:"简历和求职信", formula:[{id:"prompt"},{id:"data"},{id:"gen"}],
+     principle:"把你的经历和岗位描述放进上下文,让模型按岗位的语言重新组织。",
+     tip:"贴上岗位描述,让它“逐条对照:我的经历里哪些能对应,哪些还缺”。"},
+
+    {id:"docqa", cat:"c3", name:"文档问答", formula:[{id:"contextwindow"},{id:"prompt"},{id:"gen"}],
+     principle:"文档放进上下文窗口,模型根据其中的内容回答。",
+     tip:"加一句“只根据这份文档回答,文档里没有的就说没有”,能明显减少编造。"},
+    {id:"kb", cat:"c3", name:"企业知识库客服", formula:[{id:"rag"},{id:"retrieval"},{id:"gen"}],
+     principle:"问题先去公司制度和产品手册里检索,再让模型依据找到的内容作答。",
+     tip:"要求每条回答后面附上“出自哪份文档、第几条”,方便使用者核对。"},
+    {id:"aisearch", cat:"c3", name:"搜索引擎的 AI 摘要", formula:[{id:"retrieval"},{id:"ctx"},{id:"gen"}],
+     principle:"搜索引擎先找出网页,再让模型根据网页内容生成一段摘要。",
+     tip:"摘要只当作导航。点开后面的来源链接,确认关键信息后再看原文。"},
+    {id:"contract", cat:"c3", name:"合同和条款初读", formula:[{id:"rag"},{id:"cot"},{id:"prompt"}],
+     principle:"模型按你列出的关注点逐条阅读,标出风险和模糊表述。",
+     tip:"提示词里写清身份和关注点:“我是乙方,重点看付款、违约、解约”。结果再请专业人士把关。"},
+    {id:"health", cat:"c3", name:"健康咨询", formula:[{id:"data"},{id:"gen"},{id:"hallucination"}],
+     principle:"模型根据训练数据里的医学常识生成回答,但它不能替你诊断。",
+     tip:"不要问“我得了什么病”,改问“这些症状需要做哪些检查、应该向医生问什么问题”。"},
+
+    {id:"draw", cat:"c4", name:"AI 绘画和配图", formula:[{id:"data", note:"图文配对"},{id:"param"},{id:"gen"},{id:"prompt"}],
+     principle:"模型学过海量“图片 + 文字说明”的配对,根据你的描述生成相近的画面。",
+     tip:"按“主体 + 动作 + 环境 + 风格 + 画幅”五段来写,比只写“一张好看的图”准得多。"},
+    {id:"vision", cat:"c4", name:"拍照提问", formula:[{id:"ctx"},{id:"param"},{id:"gen"}],
+     principle:"图片被转换成模型能读的信号,和文字一起放进上下文。",
+     tip:"先说清楚你要它看什么,例如“读出这张发票的金额和日期”,比问“这是什么”更有用。"},
+    {id:"tts", cat:"c4", name:"语音转文字、配音", formula:[{id:"data", note:"语音"},{id:"param"},{id:"gen"}],
+     principle:"模型学过声音和文字的对应关系,可以把声音转成文字,也可以把文字读成声音。",
+     tip:"转写时提供人名、产品名等专有名词的清单,准确率会明显提高。"},
+    {id:"video", cat:"c4", name:"视频生成", formula:[{id:"data", note:"视频"},{id:"param"},{id:"gen"},{id:"compute"}],
+     principle:"模型学过大量视频里画面是怎样一帧帧变化的,根据描述生成连续的画面。",
+     tip:"一次只描述一个镜头、一个动作。多镜头的内容拆成几段分别生成,再剪辑到一起。"},
+    {id:"music", cat:"c4", name:"音乐生成", formula:[{id:"data", note:"音乐"},{id:"param"},{id:"gen"},{id:"prompt"}],
+     principle:"模型学过旋律和节奏的规律,按描述生成一段音频。",
+     tip:"用“风格 + 情绪 + 乐器 + 节奏”来描述,比如“轻快的钢琴曲,适合早晨”。"},
+
+    {id:"websearch", cat:"c5", name:"联网搜索", formula:[{id:"tooluse"},{id:"retrieval"},{id:"ctx"},{id:"gen"}],
+     principle:"模型发现需要最新信息时,调用搜索工具,把结果读进上下文再回答。",
+     tip:"问“最新”“今年”“价格”这类会变的内容时,先确认联网搜索已经打开。"},
+    {id:"agentrun", cat:"c5", name:"智能体自动办事", formula:[{id:"agent"},{id:"tooluse"},{id:"cot"}],
+     principle:"模型把目标拆成多步,每一步调用工具、查看结果,再决定下一步。",
+     tip:"从风险小的小任务开始,并要求它“每一步先说明要做什么,等我确认后再执行”。"},
+    {id:"analyze", cat:"c5", name:"数据分析", formula:[{id:"tooluse"},{id:"gen"},{id:"cot"}],
+     principle:"模型把问题转换成代码,调用程序算出结果,再解读这些数字。",
+     tip:"明确说“请写代码计算,不要估算”,并要求它给出中间数据。"},
+    {id:"speak", cat:"c5", name:"口语陪练、角色演练", formula:[{id:"prompt"},{id:"ctx"},{id:"gen"}],
+     principle:"在上下文里设定角色和规则,模型就会一直按这个角色对话。",
+     tip:"设定写全四项:扮演谁、难度多大、每次纠正几个错误、只说什么语言。"},
+    {id:"deploy", cat:"c5", name:"模型选型和本地部署", formula:[{id:"param"},{id:"compute"},{id:"model"}],
+     principle:"旋钮越多能力越强,但需要的算力和费用也越高;本地部署就是用自己的设备来跑。",
+     tip:"日常聊天用小模型,复杂推理再换大模型。涉及隐私资料时,再考虑本地部署。"},
+    {id:"privacy", cat:"c5", name:"隐私和数据安全", formula:[{id:"data"},{id:"ctx"},{id:"feedback"}],
+     principle:"你输入的内容会进入上下文,部分服务还可能把它用作后续训练的反馈数据。",
+     tip:"先查看服务的“数据用于训练”设置并按需关闭;身份证号、密码、客户资料等打码后再输入。"}
+  ],
+
+  rules: [
+    {a:"参数变多,训练数据也变多", b:"能力先慢慢上涨,过了某个规模后突然冒出新本领(比如多步推理);但训练所需的算力和费用成倍上涨。"},
+    {a:"上下文窗口变大", b:"能装的资料更多,能处理更长的任务;但更慢、更贵,而且放在中间的内容更容易被忽略。"},
+    {a:"生成时挑得越随意", b:"内容越发散、有新意,但越不稳定、越容易跑题。反过来,挑得越固定,内容越稳定,但也越呆板。"},
+    {a:"训练数据越专一(只喂某一类内容)", b:"这一类越来越准;但其他方面的能力会退化,这叫灾难性遗忘。"},
+    {a:"提示词写得越具体", b:"输出越贴近要求;但堆了太多互不相干的要求,它们会互相打架,重点反而被冲淡。"},
+    {a:"反馈越多、越一致", b:"模型越符合人的口味;但人的口味本身有偏向,模型会跟着偏向,而且越来越保守。"},
+    {a:"回答前花的算力越多(想得越久)", b:"难题的正确率越高;但回答更慢、费用更高,简单问题这样做纯属浪费。"},
+    {a:"训练数据里某类内容越少", b:"这方面越容易出幻觉,因为模型只能靠“像”来猜。补的办法是让它去查外部资料。"}
+  ],
+
+  confusions: [
+    {a:"预测", b:"生成", common:"都是模型干活时的动作,都发生在你发出消息之后。",
+     rows:[["做什么","给每个可能的下一块打分","按分数挑出一块,接着再挑下一块"],
+           ["输出是什么","一组分数","实际看到的文字"],
+           ["谁先谁后","先预测","后生成,生成建立在预测之上"]],
+     one:"预测是打分,生成是照着分数挑。"},
+    {a:"预训练", b:"微调", common:"都是训练,都是在拧旋钮。",
+     rows:[["用的材料","海量通用材料","少量专用材料"],
+           ["从哪开始","旋钮的位置是随机的","从预训练好的模型开始"],
+           ["代价","极贵,需要海量算力","相对便宜"]],
+     one:"预训练是打基础,微调是毕业后再进修。"},
+    {a:"提示词", b:"上下文", common:"都是模型能看到的文字,都会影响输出。",
+     rows:[["范围","你写的那部分话","模型此刻看到的全部内容"],
+           ["还包含什么","只包含你写的内容","系统设定、历史对话、提示词、检索来的资料"],
+           ["谁来写","使用者","系统和使用者一起拼成"]],
+     one:"提示词是上下文的一部分。"},
+    {a:"微调", b:"RAG", common:"都是为了让模型在你的专业领域里更好用。",
+     rows:[["改的是什么","改旋钮","不改模型,只改它看到的资料"],
+           ["适合解决","说话风格、输出格式、固定套路","补充新知识、回答要带出处"],
+           ["更新成本","要重新训练","换一份资料就行"]],
+     one:"改风格用微调,补知识用 RAG。"},
+    {a:"幻觉", b:"知识过期", common:"两种情况下,答案都不能直接相信。",
+     rows:[["原因","挑了“像”,但实际不存在的内容","训练数据截止之后的事,它根本没见过"],
+           ["表现","编造细节,比如假的论文标题","给出旧信息,旧信息本身可能是真的"],
+           ["怎么解决","要求给出处,并且自己核实","联网搜索,或者接上外部资料"]],
+     one:"幻觉是编出来的,过期是旧的。"},
+    {a:"大语言模型", b:"智能体", common:"核心是同一个模型。",
+     rows:[["会做什么","只输出文字","能调用工具、执行动作"],
+           ["步数","一问一答就结束","多步循环,直到任务完成"],
+           ["出错后果","说错话","做错事,可能造成真实影响"]],
+     one:"模型是会说的,智能体是会做的。"},
+    {a:"Token", b:"字", common:"都是给文字计数用的单位。",
+     rows:[["谁定的","机器切块的规则","人的书写习惯"],
+           ["大小","一块可能是一个字、半个词或一个标点","一个汉字就是一个字"],
+           ["用在哪里","收费、上下文长度都按块算","人读文章时算篇幅"]],
+     one:"机器数 Token,人数字。"}
+  ],
+
+  history: [
+    {y:"1950", ev:"图灵发表《计算机器与智能》,提出用“人能否分辨对方是不是机器”来判断智能(图灵测试)。",
+     meta:"目标:第一次给“算不算智能”立了一把尺子。", terms:"图灵测试。", solved:"给 AI 这个想法定下了方向。"},
+    {y:"1956", ev:"达特茅斯会议召开,“人工智能”这个词正式诞生。",
+     meta:"目标:明确把“让机器表现出智能行为”作为研究目标。", terms:"人工智能。", solved:"AI 成为一门独立的学科。"},
+    {y:"1986", ev:"反向传播的方法被系统介绍(Rumelhart、Hinton、Williams),用来训练多层网络。",
+     meta:"训练:知道了每个旋钮该往哪个方向拧。", terms:"损失、训练。", solved:"让有多层的网络可以被有效地训练。"},
+    {y:"2012", ev:"AlexNet 使用显卡(GPU)训练,在图像识别比赛中大幅领先。",
+     meta:"算力:显卡成了训练的主力。", terms:"深度学习。", solved:"证明了“数据多 + 算力大”这条路走得通。"},
+    {y:"2017", ev:"谷歌发表论文《Attention Is All You Need》,提出 Transformer 结构。",
+     meta:"上下文:看上下文时,能自动把注意力放在最相关的部分。", terms:"大语言模型的底层结构。", solved:"训练可以大规模并行,堆算力变得有效。"},
+    {y:"2018", ev:"GPT-1 和 BERT 发布,“先预训练、再微调”成为通用做法。",
+     meta:"训练:不必每个任务都从零开始。", terms:"预训练、微调。", solved:"一个模型打基础,很多任务共用。"},
+    {y:"2020", ev:"GPT-3 发布(1750 亿参数),发现在提示词里给几个例子,模型就能完成任务;同年 RAG 论文发表。",
+     meta:"参数(数量大幅增加)、上下文(例子写进去就管用)。", terms:"提示词、RAG、检索。", solved:"不微调也能适配新任务;模型可以借助外部资料回答。"},
+    {y:"2022", ev:"3 月 InstructGPT 论文发表,用人类反馈强化学习让模型听指令;11 月 ChatGPT 上线。",
+     meta:"反馈、目标:训练目标从“接得像”变成“答得让人满意”。", terms:"奖励模型、RLHF。", solved:"模型从“会接话”变成“会回答”,普通人开始能用上。"},
+    {y:"2023—2024", ev:"LLaMA 等开源模型发布并流行;GPT-4o 等模型支持文字、声音、图像一起输入;OpenAI 发布 o1。",
+     meta:"参数(可以下载到自己的设备上)、数据(不再只是文字)、算力(回答前多花时间)。", terms:"开源模型、LoRA 微调、多模态、推理模型。", solved:"小团队和个人也能自己部署和微调;拍照提问成为现实;数学和代码难题的正确率大幅提高。"},
+    {y:"2025", ev:"DeepSeek-R1 等开源推理模型发布,推理能力的价格大幅下降。",
+     meta:"算力:达到同样效果所需要的成本变低。", terms:"推理模型开始普及。", solved:"原本昂贵的推理能力,普通用户也用得起。"}
+  ],
+
+  quiz1: [
+    {f:[{id:"param"},{id:"ctx"}], options:["生成","预测","损失","提示词"], answer:1,
+     explain:"参数 + 上下文 = 预测:机器根据看到的内容,给下一块打分。"},
+    {f:[{id:"model", note:"已经预训练过"},{id:"train"},{id:"data", note:"少量专用"}], options:["预训练","微调","RAG","思维链"], answer:1,
+     explain:"在已有模型上,用少量专用材料再训练,就是微调。"},
+    {f:[{id:"predict"},{id:"gen", note:"只挑最顺的"}], options:["损失","幻觉","检索","奖励模型"], answer:1,
+     explain:"只按“顺不顺”来挑,挑出了听起来合理却不存在的内容,就是幻觉。"},
+    {f:[{id:"rewardmodel"},{id:"finetune"},{id:"train", note:"按得分拧"}], options:["思维链","RLHF","智能体","推理模型"], answer:1,
+     explain:"用奖励模型打分,再据此微调,这就是人类反馈强化学习(RLHF)。"},
+    {f:[{id:"retrieval"},{id:"prompt"},{id:"gen"}], options:["RAG","智能体","嵌入","工具调用"], answer:0,
+     explain:"先检索资料,再把资料和问题写进提示词,最后生成答案,这就是 RAG。"}
+  ],
+
+  quiz2: [
+    {name:"提示词注入", desc:"有人在网页或文档里偷偷藏一句话,AI 读到它的瞬间,就抛弃了原来的指令。",
+     answer:["ctx","gen"], explain:"藏起来的那句话混进了上下文,再通过生成影响输出。它并不需要更多的数据、参数或算力。"},
+    {name:"模型蒸馏", desc:"让小模型模仿大模型的回答,把大模型的输出当作学习材料,训练出更小的模型。",
+     answer:["param","data","train"], explain:"大模型的输出变成了数据,再用训练的方法去拧小模型的参数。"},
+    {name:"上下文缓存", desc:"一段很长的提示词每次都要从头计算一遍;把算过的中间结果存起来,下次开头相同就不用重算。",
+     answer:["ctx","compute","param"], explain:"缓存的是“上下文经过参数计算”得到的中间结果,目的是省算力。"},
+    {name:"向量数据库", desc:"专门存放“文字的数字坐标”,并且能很快找出最相近的几条。",
+     answer:["data","param"], explain:"文字的数字坐标就是嵌入,而嵌入 = 模型 + Token,归根到底是参数和数据。"},
+    {name:"语音克隆", desc:"只给几十秒的录音,就能用这个人的声音读出任何文字。",
+     answer:["data","param","gen"], explain:"录音是数据,声音的特征学进了参数,最后靠生成得到声音。"}
+  ]
+};;
+
+/* ================= 渲染逻辑 ================= */
+const META = Object.fromEntries(DATA.meta.map(m => [m.id, m]));
+const TERM = Object.fromEntries(DATA.terms.map(t => [t.id, t]));
+const kindOf = id => META[id] ? "meta" : "term";
+const col = id => META[id] ? "var(--meta)" : "var(--l" + TERM[id].level + ")";
+const lvClass = id => META[id] ? "meta" : "lv" + TERM[id].level;
+const NAME = id => META[id] ? META[id].name : TERM[id].name;
+const state = { tab: "graph", sel: null, filter: new Set(), app: null, answers: {} };
+const TABS = [["graph","组合图谱"],["apps","应用地图"],["meta","元概念"],["rules","组合规则"],["confuse","易混辨析"],["history","演化史"],["quiz","练习"]];
+const mqMobile = window.matchMedia("(max-width:940px)");
+// 作者信息(做自媒体宣传用,可修改名称/邮箱,或增加更多平台账号)
+const AUTHOR = { name: "jiemos", email: "ajiemos@163.com" };
+
+function ancestors(id){
+  const s = new Set();
+  (function walk(x){ if(s.has(x)) return; s.add(x); const t = TERM[x]; if(t) t.formula.forEach(f => walk(f.id)); })(id);
+  return s;
+}
+function descendants(mid){ return DATA.terms.filter(t => ancestors(t.id).has(mid)).map(t => t.id); }
+function appMetas(app){
+  const s = new Set();
+  app.formula.forEach(f => ancestors(f.id).forEach(x => { if(META[x]) s.add(x); }));
+  return s;
+}
+
+/* 面板里的词可点 */
+const NAMES = [];
+DATA.meta.forEach(m => NAMES.push([m.name, m.id]));
+DATA.terms.forEach(t => { NAMES.push([t.name, t.id]); if(t.alias) NAMES.push([t.alias, t.id]); });
+NAMES.sort((a, b) => b[0].length - a[0].length);
+const NAME_MAP = Object.fromEntries(NAMES);
+const NAME_RE = new RegExp(NAMES.map(n => n[0].replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "g");
+function linkify(s){
+  return String(s).replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))
+    .replace(NAME_RE, m => '<span class="lk" data-id="' + NAME_MAP[m] + '">' + m + '</span>');
+}
+function formulaHTML(list, plain){
+  return list.map(p => '<span class="chip"' + (plain ? "" : ' data-id="' + p.id + '"') + ' style="border-color:' + col(p.id) + ';color:' + col(p.id) + '">' + NAME(p.id) + (p.note ? '<span class="note">' + p.note + '</span>' : "") + '</span>').join('<span class="arrow">+</span>');
+}
+function chip(id){
+  return '<span class="chip" data-id="' + id + '" style="border-color:' + col(id) + ';color:' + col(id) + '">' + NAME(id) + '</span>';
+}
+
+/* ---------- 顶部标签 ---------- */
+document.getElementById("tabs").innerHTML = TABS.map(t => '<button class="tab' + (t[0] === state.tab ? " active" : "") + '" data-tab="' + t[0] + '">' + t[1] + '</button>').join("");
+function showTab(id){
+  state.tab = id;
+  document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.dataset.tab === id));
+  document.querySelectorAll(".page").forEach(p => p.classList.toggle("active", p.id === "page-" + id));
+  if(id === "graph") requestAnimationFrame(drawEdges);
+}
+document.getElementById("tabs").addEventListener("click", e => { const b = e.target.closest(".tab"); if(b) showTab(b.dataset.tab); });
+
+/* ---------- 组合图谱 ---------- */
+function buildGraph(){
+  const cols = [
+    ["元概念", "meta", DATA.meta],
+    ["L1", "l1", DATA.terms.filter(t => t.level === 1)],
+    ["L2", "l2", DATA.terms.filter(t => t.level === 2)],
+    ["L3", "l3", DATA.terms.filter(t => t.level === 3)]
+  ];
+  document.getElementById("graphInner").innerHTML = cols.map(c =>
+    '<div><div class="col-h"><i style="background:var(--' + c[1] + ')"></i>' + c[0] + '</div>' +
+    c[2].map(x => '<button class="node ' + c[1] + '" data-id="' + x.id + '"><i></i><b>' + x.name + '</b>' + (x.alias ? '<small>' + x.alias + '</small>' : "") + '</button>').join("") +
+    '</div>').join("") + '<svg id="edges"></svg>';
+}
+function drawEdges(){
+  const inner = document.getElementById("graphInner"), svg = document.getElementById("edges");
+  const r = inner.getBoundingClientRect();
+  svg.setAttribute("width", r.width);
+  svg.setAttribute("height", r.height);
+  svg.setAttribute("viewBox", "0 0 " + r.width + " " + r.height);
+  let html = "";
+  const vertical = mqMobile.matches;
+  DATA.terms.forEach(t => t.formula.forEach(f => {
+    const a = inner.querySelector('.node[data-id="' + f.id + '"]').getBoundingClientRect();
+    const b = inner.querySelector('.node[data-id="' + t.id + '"]').getBoundingClientRect();
+    let d;
+    if(vertical){
+      const x1 = a.right - r.left, y1 = a.top + a.height / 2 - r.top;
+      const x2 = b.right - r.left, y2 = b.top + b.height / 2 - r.top;
+      const cx = x1 + (r.right - a.right) / 2;
+      d = 'M' + x1 + ',' + y1 + ' C' + cx + ',' + y1 + ' ' + cx + ',' + y2 + ' ' + x2 + ',' + y2;
+    } else {
+      const x1 = a.right - r.left, y1 = a.top + a.height / 2 - r.top;
+      const x2 = b.left - r.left, y2 = b.top + b.height / 2 - r.top, mx = (x1 + x2) / 2;
+      d = 'M' + x1 + ',' + y1 + ' C' + mx + ',' + y1 + ' ' + mx + ',' + y2 + ' ' + x2 + ',' + y2;
+    }
+    html += '<path class="edge ' + lvClass(f.id) + '" data-tgt="' + t.id + '" d="' + d + '"/>';
+  }));
+  svg.innerHTML = html;
+  applyHighlight();
+}
+function applyHighlight(){
+  const sel = state.sel;
+  let nodes = null, edgeTargets = null;
+  if(sel){
+    if(sel.kind === "term"){ nodes = ancestors(sel.id); edgeTargets = nodes; }
+    else { const d = descendants(sel.id); nodes = new Set([sel.id, ...d]); edgeTargets = new Set(d); }
+  }
+  document.querySelectorAll("#graphInner .node").forEach(n => {
+    const isSel = !!sel && sel.id === n.dataset.id;
+    n.classList.toggle("sel", isSel);
+    n.classList.toggle("hl", !!nodes && nodes.has(n.dataset.id) && !isSel);
+    n.classList.toggle("dim", !!sel && !nodes.has(n.dataset.id));
+  });
+  document.querySelectorAll("#graphInner .edge").forEach(p => {
+    p.classList.toggle("hl", !!edgeTargets && edgeTargets.has(p.dataset.tgt));
+    p.classList.toggle("dim", !!sel && !edgeTargets.has(p.dataset.tgt));
+  });
+}
+function select(kind, id){
+  state.sel = { kind, id };
+  applyHighlight();
+  renderPanel();
+  if(mqMobile.matches) document.getElementById("panel").scrollIntoView({ behavior: "smooth", block: "start", inline: "nearest" });
+}
+function renderPanel(){
+  const p = document.getElementById("panel"), sel = state.sel;
+  if(!sel){ p.innerHTML = '<div class="panel-empty">点击图谱里的任意一个词<br>看它由什么组成、有什么弱点、怎么用</div>'; return; }
+  if(sel.kind === "meta"){
+    const m = META[sel.id], d = descendants(sel.id);
+    const apps = DATA.apps.filter(a => appMetas(a).has(sel.id));
+    p.innerHTML = '<h2 style="color:var(--meta)">' + m.name + '</h2>'
+      + '<div class="name-sub"><span class="tag meta">元概念</span></div>'
+      + '<p>' + linkify(m.plain) + '</p>'
+      + '<div class="box deep"><b>生活比喻</b><br>' + linkify(m.metaphor) + '</div>'
+      + (m.note ? '<div class="box gap">' + linkify(m.note) + '</div>' : "")
+      + '<div class="sec-title">参与组成的术语(' + d.length + ')</div>'
+      + [1, 2, 3].map(lv => {
+          const ids = d.filter(id => TERM[id].level === lv);
+          return ids.length ? '<div style="margin:4px 0 10px"><span class="tag l' + lv + '" style="margin-right:6px">L' + lv + '</span>' + ids.map(chip).join("") + '</div>' : "";
+        }).join("")
+      + '<div class="sec-title">用到的应用(' + apps.length + ')</div>'
+      + apps.map(a => '<span class="chip" data-app="' + a.id + '">' + a.name + '</span>').join("");
+  } else {
+    const t = TERM[sel.id];
+    const up = DATA.terms.filter(x => x.formula.some(f => f.id === sel.id));
+    p.innerHTML = '<h2 style="color:' + col(t.id) + '">' + t.name + '</h2>'
+      + '<div class="name-sub"><span class="tag l' + t.level + '">L' + t.level + '</span>' + (t.alias ? ' 又叫 ' + t.alias : "") + '</div>'
+      + '<div class="sec-title">公式</div><div>' + formulaHTML(t.formula) + '</div>'
+      + (t.extra ? '<p style="color:var(--muted);font-size:13px">' + t.extra + '</p>' : "")
+      + '<p style="margin-top:8px">' + linkify(t.brief) + '</p>'
+      + '<div class="box deep"><b>生活比喻</b><br>' + linkify(t.metaphor) + '</div>'
+      + '<p><b>真实例子</b></p><ul>' + t.examples.map(e => '<li>' + linkify(e) + '</li>').join("") + '</ul>'
+      + (t.gap ? '<div class="box gap"><b>拼不出来的说明</b><br>' + linkify(t.gap) + '</div>' : "")
+      + '<div class="box weak"><b>必然弱点</b><br>' + linkify(t.weakness) + '</div>'
+      + '<div class="box deep"><b>再深一层</b><br>' + linkify(t.deeper) + '</div>'
+      + '<details><summary>常见疑问</summary><p style="margin-top:8px;font-weight:600">' + linkify(t.faq.q) + '</p><p class="ans">' + linkify(t.faq.a) + '</p></details>'
+      + '<div class="sec-title">由它继续组成的术语(' + up.length + ')</div>'
+      + (up.length ? up.map(x => chip(x.id)).join("") : '<span style="color:var(--muted)">这是最上层的术语,暂时没有更上层的组合。</span>');
+  }
+}
+document.getElementById("graphInner").addEventListener("click", e => {
+  const n = e.target.closest(".node");
+  if(n) select(kindOf(n.dataset.id), n.dataset.id);
+});
+
+/* ---------- 应用地图 ---------- */
+function renderApps(){
+  const app = DATA.apps.find(a => a.id === state.app);
+  const used = app ? appMetas(app) : null;
+  document.getElementById("metaBar").innerHTML = DATA.meta.map(m =>
+    '<button class="meta-btn' + (state.filter.has(m.id) ? " on" : "") + (used && used.has(m.id) ? " used" : "") + '" data-m="' + m.id + '">' + m.name + '</button>').join("")
+    + '<span class="hint" style="align-self:center;margin:0">点元概念筛选,再点一次取消;蓝圈表示当前选中的应用用到了它</span>';
+  const d = document.getElementById("appDetail");
+  if(app){
+    d.className = "app-detail show";
+    d.innerHTML = '<button class="close" data-close="1">收起 ×</button><h3>' + app.name + '</h3>'
+      + '<div class="sec-title">公式</div><div>' + formulaHTML(app.formula) + '</div>'
+      + '<p style="margin-top:8px"><b>一句话原理:</b>' + linkify(app.principle) + '</p>'
+      + '<div class="box deep"><b>马上能用的技巧</b><br>' + linkify(app.tip) + '</div>';
+  } else { d.className = "app-detail"; d.innerHTML = ""; }
+  document.getElementById("appGroups").innerHTML = DATA.categories.map(c => {
+    const list = DATA.apps.filter(a => a.cat === c.id);
+    return '<div class="cat"><h3>' + c.name + '<span>' + list.length + ' 项</span></h3><div class="app-grid">'
+      + list.map(a => {
+          const metas = appMetas(a);
+          const dim = state.filter.size > 0 && ![...state.filter].some(m => metas.has(m));
+          const seen = new Set();
+          const dots = a.formula.filter(f => !seen.has(f.id) && seen.add(f.id)).map(f => '<span class="dot" style="border-color:' + col(f.id) + ';color:' + col(f.id) + '">' + NAME(f.id) + '</span>').join("");
+          return '<button class="app-card' + (state.app === a.id ? " sel" : "") + (dim ? " dim" : "") + '" data-app="' + a.id + '"><b>' + a.name + '</b><div class="dots">' + dots + '</div></button>';
+        }).join("")
+      + '</div></div>';
+  }).join("");
+}
+document.getElementById("metaBar").addEventListener("click", e => {
+  const b = e.target.closest("[data-m]");
+  if(!b) return;
+  const id = b.dataset.m;
+  if(state.filter.has(id)) state.filter.delete(id); else state.filter.add(id);
+  renderApps();
+});
+document.getElementById("appGroups").addEventListener("click", e => {
+  const c = e.target.closest("[data-app]");
+  if(!c) return;
+  state.app = state.app === c.dataset.app ? null : c.dataset.app;
+  renderApps();
+});
+document.getElementById("appDetail").addEventListener("click", e => {
+  if(e.target.closest("[data-close]")){ state.app = null; renderApps(); }
+});
+
+/* ---------- 元概念 / 规则 / 辨析 / 演化 ---------- */
+document.getElementById("metaGrid").innerHTML = DATA.meta.map(m => {
+  const d = descendants(m.id), apps = DATA.apps.filter(a => appMetas(a).has(m.id)).map(a => '<span class="chip" data-app="' + a.id + '">' + a.name + '</span>').join("");
+  return '<div class="card meta-card"><h3>' + m.name + '</h3><p>' + linkify(m.plain) + '</p>'
+    + '<div class="box deep"><b>生活比喻</b><br>' + linkify(m.metaphor) + '</div>'
+    + (m.note ? '<div class="box gap">' + linkify(m.note) + '</div>' : "")
+    + '<div class="kw">参与组成 ' + d.length + ' 个术语:</div><div style="margin-top:6px">' + d.map(chip).join("") + '</div>'
+    + '<div class="kw">用到的 ' + apps.length + ' 个应用:</div><div style="margin-top:6px">' + apps + '</div></div>';
+}).join("");
+document.getElementById("ruleList").innerHTML = DATA.rules.map(r =>
+  '<div class="rule"><div class="a">' + linkify(r.a) + '</div><div class="ar">→</div><div class="b">' + linkify(r.b) + '</div></div>').join("");
+document.getElementById("cfGrid").innerHTML = DATA.confusions.map(c =>
+  '<div class="card cf"><div class="pair">' + linkify(c.a) + '<span class="vs">vs</span>' + linkify(c.b) + '</div>'
+  + '<p class="common"><b>共同点:</b>' + linkify(c.common) + '</p>'
+  + '<table>' + c.rows.map(r => '<tr><th>' + r[0] + '</th><td>' + linkify(r[1]) + '</td><td>' + linkify(r[2]) + '</td></tr>').join("") + '</table>'
+  + '<div class="one"><b>一句话区分:</b>' + linkify(c.one) + '</div></div>').join("");
+document.getElementById("timeline").innerHTML = DATA.history.map(h =>
+  '<div class="tl-item"><div><span class="y">' + h.y + '</span><span class="ev">' + linkify(h.ev) + '</span></div>'
+  + '<dl><dt>改了哪个元概念</dt><dd>' + linkify(h.meta) + '</dd><dt>长出哪些术语</dt><dd>' + linkify(h.terms) + '</dd><dt>解决了什么</dt><dd>' + linkify(h.solved) + '</dd></dl></div>').join("");
+
+/* ---------- 练习 ---------- */
+function renderQuiz(){
+  state.answers = {};
+  let h = '<p class="lead">共 10 题,每题 10 分。第一部分是单选,第二部分是多选:选出这个词用到的全部元概念。答完后点“交卷”,答错的题会显示正确答案和解释。</p>'
+    + '<div class="score" id="score"></div><h2 class="block">一、看公式猜术语(单选)</h2>';
+  DATA.quiz1.forEach((q, i) => {
+    h += '<div class="q card"><div class="no">第 ' + (i + 1) + ' 题</div><div class="f">' + formulaHTML(q.f, true) + '</div><div>'
+      + q.options.map((o, j) => '<button class="opt" data-q="a' + i + '" data-i="' + j + '">' + o + '</button>').join("")
+      + '</div><div class="explain" id="ex-a' + i + '"></div></div>';
+  });
+  h += '<h2 class="block">二、拆新词:用到了哪些元概念(多选)</h2>';
+  DATA.quiz2.forEach((q, i) => {
+    h += '<div class="q card"><div class="no">第 ' + (i + 6) + ' 题</div><div class="f"><b>' + q.name + '</b>:' + q.desc + '</div><div>'
+      + DATA.meta.map(m => '<button class="opt" data-q="b' + i + '" data-i="' + m.id + '">' + m.name + '</button>').join("")
+      + '</div><div class="explain" id="ex-b' + i + '"></div></div>';
+  });
+  h += '<div class="btn-bar"><button class="btn" id="submitQuiz">交卷</button><button class="btn ghost" id="resetQuiz">重新作答</button></div>';
+  document.getElementById("quizWrap").innerHTML = h;
+}
+document.getElementById("quizWrap").addEventListener("click", e => {
+  if(e.target.closest("#resetQuiz")){ renderQuiz(); return; }
+  if(e.target.closest("#submitQuiz")){ grade(); return; }
+  const o = e.target.closest(".opt");
+  if(!o || o.disabled) return;
+  const q = o.dataset.q;
+  if(q[0] === "a") state.answers[q] = +o.dataset.i;
+  else {
+    const s = state.answers[q] || (state.answers[q] = []);
+    const i = s.indexOf(o.dataset.i);
+    if(i >= 0) s.splice(i, 1); else s.push(o.dataset.i);
+  }
+  document.querySelectorAll('.opt[data-q="' + q + '"]').forEach(b =>
+    b.classList.toggle("picked", q[0] === "a" ? state.answers[q] === +b.dataset.i : state.answers[q].includes(b.dataset.i)));
+});
+function showEx(qid, ok, q){
+  const el = document.getElementById("ex-" + qid);
+  const ans = q.options ? q.options[q.answer] : q.answer.map(NAME).join("、");
+  el.className = "explain show " + (ok ? "ok" : "bad");
+  el.innerHTML = (ok ? "答对了。" : "答错了。正确答案:<b>" + ans + "</b>。") + q.explain;
+}
+function grade(){
+  let score = 0;
+  DATA.quiz1.forEach((q, i) => {
+    const qid = "a" + i, picked = state.answers[qid], ok = picked === q.answer;
+    if(ok) score += 10;
+    document.querySelectorAll('.opt[data-q="' + qid + '"]').forEach(b => {
+      b.disabled = true;
+      const j = +b.dataset.i;
+      if(j === q.answer) b.classList.add("right");
+      else if(j === picked) b.classList.add("wrong");
+    });
+    showEx(qid, ok, q);
+  });
+  DATA.quiz2.forEach((q, i) => {
+    const qid = "b" + i, picked = state.answers[qid] || [];
+    const ok = picked.length === q.answer.length && q.answer.every(x => picked.includes(x));
+    if(ok) score += 10;
+    document.querySelectorAll('.opt[data-q="' + qid + '"]').forEach(b => {
+      b.disabled = true;
+      if(q.answer.includes(b.dataset.i)) b.classList.add("right");
+      else if(picked.includes(b.dataset.i)) b.classList.add("wrong");
+    });
+    showEx(qid, ok, q);
+  });
+  const s = document.getElementById("score");
+  s.className = "score show";
+  s.innerHTML = "得分:<b>" + score + " / 100</b>　答对 " + score / 10 + " 题,答错 " + (10 - score / 10) + " 题。绿色是正确答案,红色是选错的。";
+  s.scrollIntoView({ block: "nearest" });
+}
+
+/* ---------- 全局点击:面板里的词可点 ---------- */
+document.addEventListener("click", e => {
+  const a = e.target.closest("[data-app]");
+  if(a && !e.target.closest("#appGroups") && !e.target.closest("#appDetail")){
+    state.app = a.dataset.app;
+    state.filter.clear();
+    renderApps();
+    showTab("apps");
+    return;
+  }
+  const k = e.target.closest(".lk, .chip[data-id]");
+  if(k){ select(kindOf(k.dataset.id), k.dataset.id); showTab("graph"); }
+});
+window.addEventListener("resize", () => { if(state.tab === "graph") requestAnimationFrame(drawEdges); });
+mqMobile.addEventListener("change", () => { if(state.tab === "graph") requestAnimationFrame(drawEdges); });
+
+/* ---------- 启动 ---------- */
+document.getElementById("credit").innerHTML =
+  '<span>由 <b>' + AUTHOR.name + '</b> 制作</span>'
+  + '<span>邮箱:<a href="mailto:' + AUTHOR.email + '">' + AUTHOR.email + '</a></span>';
+document.title = DATA.title;
+document.getElementById("pageTitle").textContent = DATA.title;
+document.getElementById("pageScope").textContent = "范围:" + DATA.scope;
+document.getElementById("metaLead").textContent = "这 " + DATA.meta.length + " 个词是整个领域的积木:去掉任何一个,后面的词都拼不出来。每个词下面列出了它参与组成的术语,点一下可以回到图谱。";
+buildGraph();
+renderPanel();
+renderApps();
+renderQuiz();
+requestAnimationFrame(drawEdges);
+</script>
+</body>
+</html>
