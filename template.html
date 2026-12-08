@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>领域入门图谱</title>
+<style>
+:root{
+  --bg:#f7f8fa; --card:#ffffff; --text:#1f2933; --muted:#6b7280; --line:#e5e7eb; --soft:#f1f3f6;
+  --meta:#2563eb; --l1:#059669; --l2:#d97706; --l3:#db2777;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;height:100dvh}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);font-size:15px;line-height:1.75;display:flex;flex-direction:column;overflow:hidden;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+
+/* ---------- 顶部 ---------- */
+header{flex:0 0 auto;background:var(--card);border-bottom:1px solid var(--line);padding:0 32px}
+.title-row{display:flex;align-items:baseline;gap:14px;padding-top:12px;flex-wrap:wrap}
+.title-row h1{font-size:19px;font-weight:650}
+.title-row span{color:var(--muted);font-size:13px}
+.tabs{display:flex;gap:6px;margin-top:10px;overflow-x:auto}
+.tab{padding:8px 16px 10px;border-radius:8px 8px 0 0;color:var(--muted);white-space:nowrap;border-bottom:2px solid transparent}
+.tab:hover{background:var(--soft)}
+.tab.active{color:var(--text);font-weight:600;border-bottom-color:var(--text)}
+main{flex:1;min-height:0;position:relative}
+footer.credit{flex:0 0 auto;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);background:var(--card);color:var(--muted);font-size:12px;padding:7px 32px}
+footer.credit b{font-weight:600;color:var(--text)}
+footer.credit a{color:inherit;text-decoration:none}
+footer.credit a:hover{color:var(--meta)}
+.page{display:none;height:100%;overflow:auto;padding:28px 32px}
+.page.active{display:block}
+#page-graph.active{display:flex;padding:0;overflow:hidden}
+
+/* ---------- 通用 ---------- */
+.lk{cursor:pointer;border-bottom:1px dotted #b0b7c0}
+.lk:hover{color:var(--meta);border-bottom-color:var(--meta)}
+.lead{max-width:900px;color:var(--muted);margin-bottom:22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px}
+.tag{display:inline-block;font-size:12px;padding:1px 9px;border-radius:999px;color:#fff;vertical-align:middle}
+.tag.meta{background:var(--meta)} .tag.l1{background:var(--l1)} .tag.l2{background:var(--l2)} .tag.l3{background:var(--l3)}
+.sec-title{font-size:13px;color:var(--muted);letter-spacing:.06em;margin:18px 0 6px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid;border-radius:999px;padding:2px 12px;margin:0 6px 6px 0;font-size:14px;background:#fff}
+.chip[data-id]{cursor:pointer}
+.chip[data-id]:hover{background:var(--soft)}
+.chip .note{color:var(--muted);font-size:12px}
+.arrow{color:#9aa3ad;margin:0 2px}
+h2.block{font-size:17px;margin:26px 0 14px}
+
+/* ---------- 组合图谱 ---------- */
+.graph-scroll{flex:1;min-width:0;overflow:auto;background:var(--card)}
+.graph-inner{position:relative;display:grid;grid-template-columns:repeat(4,minmax(170px,1fr));gap:52px;padding:28px 56px 40px;min-height:100%;align-content:start}
+.col-h{font-size:13px;color:var(--muted);letter-spacing:.1em;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.col-h i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.node{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 14px;margin-bottom:14px;transition:opacity .18s,box-shadow .18s,transform .18s}
+.node i{width:9px;height:9px;border-radius:50%;flex:0 0 auto;background:currentColor}
+.node small{color:var(--muted);font-size:12px;margin-left:auto}
+.node b{font-weight:inherit}
+.node:hover{box-shadow:0 2px 10px rgba(0,0,0,.1);transform:translateX(2px)}
+.node.hl{box-shadow:0 0 0 2px currentColor}
+.node.sel{box-shadow:0 0 0 3px currentColor}
+.node.sel b{font-weight:600}
+.node.dim{opacity:.22}
+.node.meta{color:var(--meta)} .node.lv1{color:var(--l1)} .node.lv2{color:var(--l2)} .node.lv3{color:var(--l3)}
+#edges{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.edge{fill:none;stroke:#cfd5dc;stroke-width:1.4;transition:opacity .18s}
+.edge.hl{stroke-width:2.6}
+.edge.dim{opacity:.1}
+.edge.meta{stroke:var(--meta)} .edge.lv1{stroke:var(--l1)} .edge.lv2{stroke:var(--l2)} .edge.lv3{stroke:var(--l3)}
+.panel{flex:0 0 410px;border-left:1px solid var(--line);background:var(--card);padding:26px 28px;overflow:auto}
+.panel-empty{color:var(--muted);padding-top:60px;text-align:center;line-height:2.4}
+.panel h2{font-size:21px;margin-bottom:6px}
+.panel .name-sub{color:var(--muted);font-size:14px;margin-bottom:8px}
+.panel p{margin-bottom:10px}
+.panel details{border-top:1px dashed var(--line);padding-top:10px;margin-top:14px}
+.panel summary{cursor:pointer;font-weight:600}
+.panel .ans{margin-top:8px;color:#374151}
+.box{border-left:3px solid;padding:8px 14px;margin:12px 0;border-radius:0 8px 8px 0}
+.box.weak{border-color:var(--l2);background:#fff7ed}
+.box.deep{border-color:var(--l1);background:#ecfdf5}
+.box.gap{border-color:var(--l3);background:#fdf2f8}
+.panel ul{padding-left:20px;margin-bottom:10px}
+
+/* ---------- 应用地图 ---------- */
+.meta-bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.meta-btn{border:1px solid var(--meta);color:var(--meta);border-radius:999px;padding:3px 16px;background:#fff;transition:.15s}
+.meta-btn:hover{background:#eff6ff}
+.meta-btn.on{background:var(--meta);color:#fff}
+.meta-btn.used{box-shadow:0 0 0 3px #bfdbfe}
+.hint{font-size:13px;color:var(--muted);margin-bottom:16px}
+.app-detail{display:none;background:var(--card);border:1px solid var(--meta);border-radius:12px;padding:16px 20px;margin-bottom:20px}
+.app-detail.show{display:block}
+.app-detail h3{font-size:17px;margin-bottom:4px}
+.app-detail .close{float:right;color:var(--muted);font-size:13px}
+.app-detail .close:hover{color:var(--text)}
+.cat{margin-bottom:24px}
+.cat h3{font-size:16px;margin-bottom:12px;display:flex;align-items:baseline;gap:10px}
+.cat h3 span{font-size:13px;color:var(--muted);font-weight:400}
+.app-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.app-card{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;transition:.18s}
+.app-card:hover{box-shadow:0 3px 12px rgba(0,0,0,.08);transform:translateY(-1px)}
+.app-card.sel{border-color:var(--text);box-shadow:0 0 0 2px var(--text)}
+.app-card.dim{opacity:.3}
+.app-card b{display:block;font-weight:600;margin-bottom:8px}
+.dots{display:flex;flex-wrap:wrap;gap:5px}
+.dot{font-size:12px;border:1px solid;border-radius:999px;padding:0 8px}
+
+/* ---------- 元概念 / 规则 / 辨析 / 演化 ---------- */
+.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+.meta-card h3{font-size:18px;color:var(--meta);margin-bottom:6px}
+.meta-card .kw{font-size:13px;color:var(--muted);margin-top:12px}
+.rule{display:grid;grid-template-columns:1fr 44px 1.3fr;gap:12px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
+.rule:first-child{border-top:0}
+.rule .a{color:#b45309;font-weight:600}
+.rule .b{color:#065f46}
+.rule .ar{text-align:center;color:#9aa3ad;font-size:22px}
+.cf .pair{font-size:17px;font-weight:600}
+.cf .vs{color:#9aa3ad;font-weight:400;margin:0 8px}
+.cf .common{color:var(--muted);margin:4px 0 6px}
+.cf table{width:100%;border-collapse:collapse;margin:8px 0 10px}
+.cf th,.cf td{border-top:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+.cf th{color:var(--muted);font-weight:500;width:88px}
+.cf .one{background:var(--soft);border-radius:8px;padding:8px 14px}
+.tl{position:relative;margin-left:12px;padding-left:28px;border-left:2px solid var(--line);max-width:920px}
+.tl-item{position:relative;margin-bottom:24px}
+.tl-item::before{content:"";position:absolute;left:-35px;top:9px;width:12px;height:12px;border-radius:50%;background:var(--l3);border:2px solid #fff;box-shadow:0 0 0 2px var(--l3)}
+.tl-item .y{font-size:18px;font-weight:650;color:var(--l3);margin-right:10px}
+.tl-item .ev{font-weight:600}
+.tl-item dl{display:grid;grid-template-columns:110px 1fr;gap:2px 12px;margin-top:6px;font-size:14px}
+.tl-item dt{color:var(--muted)}
+
+/* ---------- 练习 ---------- */
+.quiz-wrap{max-width:960px}
+.score{display:none;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 22px;margin-bottom:18px;font-size:16px}
+.score.show{display:block}
+.q{margin-bottom:14px}
+.q .no{font-size:13px;color:var(--muted)}
+.q .f{margin:6px 0 8px}
+.opt{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:4px 16px;margin:0 8px 8px 0;background:#fff}
+.opt:hover:not(:disabled){background:var(--soft)}
+.opt.picked{border-color:var(--text);box-shadow:0 0 0 2px var(--text)}
+.opt.right{border-color:var(--l1);background:#ecfdf5;box-shadow:0 0 0 2px var(--l1)}
+.opt.wrong{border-color:#dc2626;background:#fef2f2;box-shadow:0 0 0 2px #dc2626}
+.opt:disabled{cursor:default}
+.explain{display:none;margin-top:6px;padding:10px 14px;border-radius:8px;font-size:14px}
+.explain.show{display:block}
+.explain.ok{background:#ecfdf5}
+.explain.bad{background:#fef2f2}
+.btn{border:1px solid var(--text);border-radius:999px;padding:6px 24px;background:var(--text);color:#fff}
+.btn.ghost{background:#fff;color:var(--text)}
+.btn-bar{display:flex;gap:10px;margin-top:14px}
+@media (max-width:1100px){.panel{flex-basis:300px}.graph-inner{gap:22px;padding:22px 20px;grid-template-columns:repeat(4,minmax(150px,1fr))}}
+
+/* ---------- 移动端 / 竖屏平板 ---------- */
+@media (max-width:940px){
+  header{padding:0 14px}
+  .title-row{padding-top:10px;gap:6px}
+  .title-row h1{font-size:16px}
+  .title-row span{font-size:12px}
+  .tabs{margin-top:8px;gap:4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{padding:7px 12px 9px;font-size:14px}
+  .page{padding:18px 15px}
+  .lead{font-size:14px;margin-bottom:16px}
+  .card{padding:15px 16px}
+  h2.block{font-size:16px;margin:22px 0 12px}
+  .grid2{grid-template-columns:1fr;gap:12px}
+  .app-grid{grid-template-columns:1fr}
+  .app-card:hover{transform:none;box-shadow:none}
+  .meta-btn{padding:3px 13px;font-size:14px}
+  footer.credit{padding:7px 15px}
+
+  /* 图谱:4 列横向网格改为竖向堆叠,面板下移 */
+  #page-graph.active{display:block;overflow:auto;padding:0}
+  .graph-scroll{flex:none;width:100%;overflow:visible}
+  .graph-inner{grid-template-columns:1fr;gap:0;padding:16px 40px 22px 15px}
+  .col-h{margin-top:22px}
+  .col-h:first-child{margin-top:0}
+  .node{margin-bottom:10px}
+  .node:hover{transform:none;box-shadow:none}
+  .node small{font-size:11px}
+  .panel{flex:none;border-left:0;border-top:1px solid var(--line);padding:20px 15px;overflow:visible}
+  .panel h2{font-size:19px}
+  .panel-empty{padding-top:12px}
+
+  /* 组合规则:左右并排改为上下 */
+  .rule{grid-template-columns:1fr;gap:2px;padding:12px 0}
+  .rule .ar{text-align:left;font-size:0}
+  .rule .ar::before{content:"↓";font-size:20px;color:#9aa3ad}
+
+  /* 易混辨析表格收窄 */
+  .cf table{font-size:13px}
+  .cf th{width:60px}
+  .cf th,.cf td{padding:6px 6px}
+
+  /* 演化史:标签与内容上下排列 */
+  .tl{margin-left:6px;padding-left:22px}
+  .tl-item::before{left:-29px}
+  .tl-item dl{grid-template-columns:1fr;gap:0}
+  .tl-item dt{margin-top:6px;font-size:13px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="title-row"><h1 id="pageTitle"></h1><span id="pageScope"></span></div>
+  <nav class="tabs" id="tabs"></nav>
+</header>
+<main>
+  <section class="page active" id="page-graph">
+    <div class="graph-scroll"><div class="graph-inner" id="graphInner"></div></div>
+    <aside class="panel" id="panel"></aside>
+  </section>
+  <section class="page" id="page-apps">
+    <p class="lead">先点一个应用卡片,看它的公式、原理和实用技巧;或者点上方的元概念按钮,把用到它的应用亮起来。卡片上的彩色小标签,是它用到的“积木”。</p>
+    <div class="meta-bar" id="metaBar"></div>
+    <div class="app-detail" id="appDetail"></div>
+    <div id="appGroups"></div>
+  </section>
+  <section class="page" id="page-meta">
+    <p class="lead" id="metaLead"></p>
+    <div class="grid2" id="metaGrid"></div>
+  </section>
+  <section class="page" id="page-rules">
+    <p class="lead">把一个东西调大,另一个东西会跟着变。记住这几条,遇到没见过的说法也能推个大概。</p>
+    <div class="card" id="ruleList"></div>
+  </section>
+  <section class="page" id="page-confuse">
+    <p class="lead">每组两个词看起来很像。先看共同点,再逐行对比,最后用一句话记住它们的区别。</p>
+    <div class="grid2" id="cfGrid"></div>
+  </section>
+  <section class="page" id="page-history">
+    <p class="lead">每一次大的进步,都是改了某一块积木。看年份、事件,以及它改了哪个元概念。</p>
+    <div class="tl" id="timeline"></div>
+  </section>
+  <section class="page" id="page-quiz">
+    <div class="quiz-wrap" id="quizWrap"></div>
+  </section>
+</main>
+<footer class="credit" id="credit"></footer>
+
+<script>
+const DATA = __DATA__;;
+
+/* ================= 渲染逻辑 ================= */
+const META = Object.fromEntries(DATA.meta.map(m => [m.id, m]));
+const TERM = Object.fromEntries(DATA.terms.map(t => [t.id, t]));
+const kindOf = id => META[id] ? "meta" : "term";
+const col = id => META[id] ? "var(--meta)" : "var(--l" + TERM[id].level + ")";
+const lvClass = id => META[id] ? "meta" : "lv" + TERM[id].level;
+const NAME = id => META[id] ? META[id].name : TERM[id].name;
+const state = { tab: "graph", sel: null, filter: new Set(), app: null, answers: {} };
+const TABS = [["graph","组合图谱"],["apps","应用地图"],["meta","元概念"],["rules","组合规则"],["confuse","易混辨析"],["history","演化史"],["quiz","练习"]];
+const mqMobile = window.matchMedia("(max-width:940px)");
+// 作者信息(做自媒体宣传用,可修改名称/邮箱,或增加更多平台账号)
+const AUTHOR = { name: "jiemos", email: "ajiemos@163.com" };
+
+function ancestors(id){
+  const s = new Set();
+  (function walk(x){ if(s.has(x)) return; s.add(x); const t = TERM[x]; if(t) t.formula.forEach(f => walk(f.id)); })(id);
+  return s;
+}
+function descendants(mid){ return DATA.terms.filter(t => ancestors(t.id).has(mid)).map(t => t.id); }
+function appMetas(app){
+  const s = new Set();
+  app.formula.forEach(f => ancestors(f.id).forEach(x => { if(META[x]) s.add(x); }));
+  return s;
+}
+
+/* 面板里的词可点 */
+const NAMES = [];
+DATA.meta.forEach(m => NAMES.push([m.name, m.id]));
+DATA.terms.forEach(t => { NAMES.push([t.name, t.id]); if(t.alias) NAMES.push([t.alias, t.id]); });
+NAMES.sort((a, b) => b[0].length - a[0].length);
+const NAME_MAP = Object.fromEntries(NAMES);
+const NAME_RE = new RegExp(NAMES.map(n => n[0].replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "g");
+function linkify(s){
+  return String(s).replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))
+    .replace(NAME_RE, m => '<span class="lk" data-id="' + NAME_MAP[m] + '">' + m + '</span>');
+}
+function formulaHTML(list, plain){
+  return list.map(p => '<span class="chip"' + (plain ? "" : ' data-id="' + p.id + '"') + ' style="border-color:' + col(p.id) + ';color:' + col(p.id) + '">' + NAME(p.id) + (p.note ? '<span class="note">' + p.note + '</span>' : "") + '</span>').join('<span class="arrow">+</span>');
+}
+function chip(id){
+  return '<span class="chip" data-id="' + id + '" style="border-color:' + col(id) + ';color:' + col(id) + '">' + NAME(id) + '</span>';
+}
+
+/* ---------- 顶部标签 ---------- */
+document.getElementById("tabs").innerHTML = TABS.map(t => '<button class="tab' + (t[0] === state.tab ? " active" : "") + '" data-tab="' + t[0] + '">' + t[1] + '</button>').join("");
+function showTab(id){
+  state.tab = id;
+  document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.dataset.tab === id));
+  document.querySelectorAll(".page").forEach(p => p.classList.toggle("active", p.id === "page-" + id));
+  if(id === "graph") requestAnimationFrame(drawEdges);
+}
+document.getElementById("tabs").addEventListener("click", e => { const b = e.target.closest(".tab"); if(b) showTab(b.dataset.tab); });
+
+/* ---------- 组合图谱 ---------- */
+function buildGraph(){
+  const cols = [
+    ["元概念", "meta", DATA.meta],
+    ["L1", "l1", DATA.terms.filter(t => t.level === 1)],
+    ["L2", "l2", DATA.terms.filter(t => t.level === 2)],
+    ["L3", "l3", DATA.terms.filter(t => t.level === 3)]
+  ];
+  document.getElementById("graphInner").innerHTML = cols.map(c =>
+    '<div><div class="col-h"><i style="background:var(--' + c[1] + ')"></i>' + c[0] + '</div>' +
+    c[2].map(x => '<button class="node ' + c[1] + '" data-id="' + x.id + '"><i></i><b>' + x.name + '</b>' + (x.alias ? '<small>' + x.alias + '</small>' : "") + '</button>').join("") +
+    '</div>').join("") + '<svg id="edges"></svg>';
+}
+function drawEdges(){
+  const inner = document.getElementById("graphInner"), svg = document.getElementById("edges");
+  const r = inner.getBoundingClientRect();
+  svg.setAttribute("width", r.width);
+  svg.setAttribute("height", r.height);
+  svg.setAttribute("viewBox", "0 0 " + r.width + " " + r.height);
+  let html = "";
+  const vertical = mqMobile.matches;
+  DATA.terms.forEach(t => t.formula.forEach(f => {
+    const a = inner.querySelector('.node[data-id="' + f.id + '"]').getBoundingClientRect();
+    const b = inner.querySelector('.node[data-id="' + t.id + '"]').getBoundingClientRect();
+    let d;
+    if(vertical){
+      const x1 = a.right - r.left, y1 = a.top + a.height / 2 - r.top;
+      const x2 = b.right - r.left, y2 = b.top + b.height / 2 - r.top;
+      const cx = x1 + (r.right - a.right) / 2;
+      d = 'M' + x1 + ',' + y1 + ' C' + cx + ',' + y1 + ' ' + cx + ',' + y2 + ' ' + x2 + ',' + y2;
+    } else {
+      const x1 = a.right - r.left, y1 = a.top + a.height / 2 - r.top;
+      const x2 = b.left - r.left, y2 = b.top + b.height / 2 - r.top, mx = (x1 + x2) / 2;
+      d = 'M' + x1 + ',' + y1 + ' C' + mx + ',' + y1 + ' ' + mx + ',' + y2 + ' ' + x2 + ',' + y2;
+    }
+    html += '<path class="edge ' + lvClass(f.id) + '" data-tgt="' + t.id + '" d="' + d + '"/>';
+  }));
+  svg.innerHTML = html;
+  applyHighlight();
+}
+function applyHighlight(){
+  const sel = state.sel;
+  let nodes = null, edgeTargets = null;
+  if(sel){
+    if(sel.kind === "term"){ nodes = ancestors(sel.id); edgeTargets = nodes; }
+    else { const d = descendants(sel.id); nodes = new Set([sel.id, ...d]); edgeTargets = new Set(d); }
+  }
+  document.querySelectorAll("#graphInner .node").forEach(n => {
+    const isSel = !!sel && sel.id === n.dataset.id;
+    n.classList.toggle("sel", isSel);
+    n.classList.toggle("hl", !!nodes && nodes.has(n.dataset.id) && !isSel);
+    n.classList.toggle("dim", !!sel && !nodes.has(n.dataset.id));
+  });
+  document.querySelectorAll("#graphInner .edge").forEach(p => {
+    p.classList.toggle("hl", !!edgeTargets && edgeTargets.has(p.dataset.tgt));
+    p.classList.toggle("dim", !!sel && !edgeTargets.has(p.dataset.tgt));
+  });
+}
+function select(kind, id){
+  state.sel = { kind, id };
+  applyHighlight();
+  renderPanel();
+  if(mqMobile.matches) document.getElementById("panel").scrollIntoView({ behavior: "smooth", block: "start", inline: "nearest" });
+}
+function renderPanel(){
+  const p = document.getElementById("panel"), sel = state.sel;
+  if(!sel){ p.innerHTML = '<div class="panel-empty">点击图谱里的任意一个词<br>看它由什么组成、有什么弱点、怎么用</div>'; return; }
+  if(sel.kind === "meta"){
+    const m = META[sel.id], d = descendants(sel.id);
+    const apps = DATA.apps.filter(a => appMetas(a).has(sel.id));
+    p.innerHTML = '<h2 style="color:var(--meta)">' + m.name + '</h2>'
+      + '<div class="name-sub"><span class="tag meta">元概念</span></div>'
+      + '<p>' + linkify(m.plain) + '</p>'
+      + '<div class="box deep"><b>生活比喻</b><br>' + linkify(m.metaphor) + '</div>'
+      + (m.note ? '<div class="box gap">' + linkify(m.note) + '</div>' : "")
+      + '<div class="sec-title">参与组成的术语(' + d.length + ')</div>'
+      + [1, 2, 3].map(lv => {
+          const ids = d.filter(id => TERM[id].level === lv);
+          return ids.length ? '<div style="margin:4px 0 10px"><span class="tag l' + lv + '" style="margin-right:6px">L' + lv + '</span>' + ids.map(chip).join("") + '</div>' : "";
+        }).join("")
+      + '<div class="sec-title">用到的应用(' + apps.length + ')</div>'
+      + apps.map(a => '<span class="chip" data-app="' + a.id + '">' + a.name + '</span>').join("");
+  } else {
+    const t = TERM[sel.id];
+    const up = DATA.terms.filter(x => x.formula.some(f => f.id === sel.id));
+    p.innerHTML = '<h2 style="color:' + col(t.id) + '">' + t.name + '</h2>'
+      + '<div class="name-sub"><span class="tag l' + t.level + '">L' + t.level + '</span>' + (t.alias ? ' 又叫 ' + t.alias : "") + '</div>'
+      + '<div class="sec-title">公式</div><div>' + formulaHTML(t.formula) + '</div>'
+      + (t.extra ? '<p style="color:var(--muted);font-size:13px">' + t.extra + '</p>' : "")
+      + '<p style="margin-top:8px">' + linkify(t.brief) + '</p>'
+      + '<div class="box deep"><b>生活比喻</b><br>' + linkify(t.metaphor) + '</div>'
+      + '<p><b>真实例子</b></p><ul>' + t.examples.map(e => '<li>' + linkify(e) + '</li>').join("") + '</ul>'
+      + (t.gap ? '<div class="box gap"><b>拼不出来的说明</b><br>' + linkify(t.gap) + '</div>' : "")
+      + '<div class="box weak"><b>必然弱点</b><br>' + linkify(t.weakness) + '</div>'
+      + '<div class="box deep"><b>再深一层</b><br>' + linkify(t.deeper) + '</div>'
+      + '<details><summary>常见疑问</summary><p style="margin-top:8px;font-weight:600">' + linkify(t.faq.q) + '</p><p class="ans">' + linkify(t.faq.a) + '</p></details>'
+      + '<div class="sec-title">由它继续组成的术语(' + up.length + ')</div>'
+      + (up.length ? up.map(x => chip(x.id)).join("") : '<span style="color:var(--muted)">这是最上层的术语,暂时没有更上层的组合。</span>');
+  }
+}
+document.getElementById("graphInner").addEventListener("click", e => {
+  const n = e.target.closest(".node");
+  if(n) select(kindOf(n.dataset.id), n.dataset.id);
+});
+
+/* ---------- 应用地图 ---------- */
+function renderApps(){
+  const app = DATA.apps.find(a => a.id === state.app);
+  const used = app ? appMetas(app) : null;
+  document.getElementById("metaBar").innerHTML = DATA.meta.map(m =>
+    '<button class="meta-btn' + (state.filter.has(m.id) ? " on" : "") + (used && used.has(m.id) ? " used" : "") + '" data-m="' + m.id + '">' + m.name + '</button>').join("")
+    + '<span class="hint" style="align-self:center;margin:0">点元概念筛选,再点一次取消;蓝圈表示当前选中的应用用到了它</span>';
+  const d = document.getElementById("appDetail");
+  if(app){
+    d.className = "app-detail show";
+    d.innerHTML = '<button class="close" data-close="1">收起 ×</button><h3>' + app.name + '</h3>'
+      + '<div class="sec-title">公式</div><div>' + formulaHTML(app.formula) + '</div>'
+      + '<p style="margin-top:8px"><b>一句话原理:</b>' + linkify(app.principle) + '</p>'
+      + '<div class="box deep"><b>马上能用的技巧</b><br>' + linkify(app.tip) + '</div>';
+  } else { d.className = "app-detail"; d.innerHTML = ""; }
+  document.getElementById("appGroups").innerHTML = DATA.categories.map(c => {
+    const list = DATA.apps.filter(a => a.cat === c.id);
+    return '<div class="cat"><h3>' + c.name + '<span>' + list.length + ' 项</span></h3><div class="app-grid">'
+      + list.map(a => {
+          const metas = appMetas(a);
+          const dim = state.filter.size > 0 && ![...state.filter].some(m => metas.has(m));
+          const seen = new Set();
+          const dots = a.formula.filter(f => !seen.has(f.id) && seen.add(f.id)).map(f => '<span class="dot" style="border-color:' + col(f.id) + ';color:' + col(f.id) + '">' + NAME(f.id) + '</span>').join("");
+          return '<button class="app-card' + (state.app === a.id ? " sel" : "") + (dim ? " dim" : "") + '" data-app="' + a.id + '"><b>' + a.name + '</b><div class="dots">' + dots + '</div></button>';
+        }).join("")
+      + '</div></div>';
+  }).join("");
+}
+document.getElementById("metaBar").addEventListener("click", e => {
+  const b = e.target.closest("[data-m]");
+  if(!b) return;
+  const id = b.dataset.m;
+  if(state.filter.has(id)) state.filter.delete(id); else state.filter.add(id);
+  renderApps();
+});
+document.getElementById("appGroups").addEventListener("click", e => {
+  const c = e.target.closest("[data-app]");
+  if(!c) return;
+  state.app = state.app === c.dataset.app ? null : c.dataset.app;
+  renderApps();
+});
+document.getElementById("appDetail").addEventListener("click", e => {
+  if(e.target.closest("[data-close]")){ state.app = null; renderApps(); }
+});
+
+/* ---------- 元概念 / 规则 / 辨析 / 演化 ---------- */
+document.getElementById("metaGrid").innerHTML = DATA.meta.map(m => {
+  const d = descendants(m.id), apps = DATA.apps.filter(a => appMetas(a).has(m.id)).map(a => '<span class="chip" data-app="' + a.id + '">' + a.name + '</span>').join("");
+  return '<div class="card meta-card"><h3>' + m.name + '</h3><p>' + linkify(m.plain) + '</p>'
+    + '<div class="box deep"><b>生活比喻</b><br>' + linkify(m.metaphor) + '</div>'
+    + (m.note ? '<div class="box gap">' + linkify(m.note) + '</div>' : "")
+    + '<div class="kw">参与组成 ' + d.length + ' 个术语:</div><div style="margin-top:6px">' + d.map(chip).join("") + '</div>'
+    + '<div class="kw">用到的 ' + apps.length + ' 个应用:</div><div style="margin-top:6px">' + apps + '</div></div>';
+}).join("");
+document.getElementById("ruleList").innerHTML = DATA.rules.map(r =>
+  '<div class="rule"><div class="a">' + linkify(r.a) + '</div><div class="ar">→</div><div class="b">' + linkify(r.b) + '</div></div>').join("");
+document.getElementById("cfGrid").innerHTML = DATA.confusions.map(c =>
+  '<div class="card cf"><div class="pair">' + linkify(c.a) + '<span class="vs">vs</span>' + linkify(c.b) + '</div>'
+  + '<p class="common"><b>共同点:</b>' + linkify(c.common) + '</p>'
+  + '<table>' + c.rows.map(r => '<tr><th>' + r[0] + '</th><td>' + linkify(r[1]) + '</td><td>' + linkify(r[2]) + '</td></tr>').join("") + '</table>'
+  + '<div class="one"><b>一句话区分:</b>' + linkify(c.one) + '</div></div>').join("");
+document.getElementById("timeline").innerHTML = DATA.history.map(h =>
+  '<div class="tl-item"><div><span class="y">' + h.y + '</span><span class="ev">' + linkify(h.ev) + '</span></div>'
+  + '<dl><dt>改了哪个元概念</dt><dd>' + linkify(h.meta) + '</dd><dt>长出哪些术语</dt><dd>' + linkify(h.terms) + '</dd><dt>解决了什么</dt><dd>' + linkify(h.solved) + '</dd></dl></div>').join("");
+
+/* ---------- 练习 ---------- */
+function renderQuiz(){
+  state.answers = {};
+  let h = '<p class="lead">共 10 题,每题 10 分。第一部分是单选,第二部分是多选:选出这个词用到的全部元概念。答完后点“交卷”,答错的题会显示正确答案和解释。</p>'
+    + '<div class="score" id="score"></div><h2 class="block">一、看公式猜术语(单选)</h2>';
+  DATA.quiz1.forEach((q, i) => {
+    h += '<div class="q card"><div class="no">第 ' + (i + 1) + ' 题</div><div class="f">' + formulaHTML(q.f, true) + '</div><div>'
+      + q.options.map((o, j) => '<button class="opt" data-q="a' + i + '" data-i="' + j + '">' + o + '</button>').join("")
+      + '</div><div class="explain" id="ex-a' + i + '"></div></div>';
+  });
+  h += '<h2 class="block">二、拆新词:用到了哪些元概念(多选)</h2>';
+  DATA.quiz2.forEach((q, i) => {
+    h += '<div class="q card"><div class="no">第 ' + (i + 6) + ' 题</div><div class="f"><b>' + q.name + '</b>:' + q.desc + '</div><div>'
+      + DATA.meta.map(m => '<button class="opt" data-q="b' + i + '" data-i="' + m.id + '">' + m.name + '</button>').join("")
+      + '</div><div class="explain" id="ex-b' + i + '"></div></div>';
+  });
+  h += '<div class="btn-bar"><button class="btn" id="submitQuiz">交卷</button><button class="btn ghost" id="resetQuiz">重新作答</button></div>';
+  document.getElementById("quizWrap").innerHTML = h;
+}
+document.getElementById("quizWrap").addEventListener("click", e => {
+  if(e.target.closest("#resetQuiz")){ renderQuiz(); return; }
+  if(e.target.closest("#submitQuiz")){ grade(); return; }
+  const o = e.target.closest(".opt");
+  if(!o || o.disabled) return;
+  const q = o.dataset.q;
+  if(q[0] === "a") state.answers[q] = +o.dataset.i;
+  else {
+    const s = state.answers[q] || (state.answers[q] = []);
+    const i = s.indexOf(o.dataset.i);
+    if(i >= 0) s.splice(i, 1); else s.push(o.dataset.i);
+  }
+  document.querySelectorAll('.opt[data-q="' + q + '"]').forEach(b =>
+    b.classList.toggle("picked", q[0] === "a" ? state.answers[q] === +b.dataset.i : state.answers[q].includes(b.dataset.i)));
+});
+function showEx(qid, ok, q){
+  const el = document.getElementById("ex-" + qid);
+  const ans = q.options ? q.options[q.answer] : q.answer.map(NAME).join("、");
+  el.className = "explain show " + (ok ? "ok" : "bad");
+  el.innerHTML = (ok ? "答对了。" : "答错了。正确答案:<b>" + ans + "</b>。") + q.explain;
+}
+function grade(){
+  let score = 0;
+  DATA.quiz1.forEach((q, i) => {
+    const qid = "a" + i, picked = state.answers[qid], ok = picked === q.answer;
+    if(ok) score += 10;
+    document.querySelectorAll('.opt[data-q="' + qid + '"]').forEach(b => {
+      b.disabled = true;
+      const j = +b.dataset.i;
+      if(j === q.answer) b.classList.add("right");
+      else if(j === picked) b.classList.add("wrong");
+    });
+    showEx(qid, ok, q);
+  });
+  DATA.quiz2.forEach((q, i) => {
+    const qid = "b" + i, picked = state.answers[qid] || [];
+    const ok = picked.length === q.answer.length && q.answer.every(x => picked.includes(x));
+    if(ok) score += 10;
+    document.querySelectorAll('.opt[data-q="' + qid + '"]').forEach(b => {
+      b.disabled = true;
+      if(q.answer.includes(b.dataset.i)) b.classList.add("right");
+      else if(picked.includes(b.dataset.i)) b.classList.add("wrong");
+    });
+    showEx(qid, ok, q);
+  });
+  const s = document.getElementById("score");
+  s.className = "score show";
+  s.innerHTML = "得分:<b>" + score + " / 100</b>　答对 " + score / 10 + " 题,答错 " + (10 - score / 10) + " 题。绿色是正确答案,红色是选错的。";
+  s.scrollIntoView({ block: "nearest" });
+}
+
+/* ---------- 全局点击:面板里的词可点 ---------- */
+document.addEventListener("click", e => {
+  const a = e.target.closest("[data-app]");
+  if(a && !e.target.closest("#appGroups") && !e.target.closest("#appDetail")){
+    state.app = a.dataset.app;
+    state.filter.clear();
+    renderApps();
+    showTab("apps");
+    return;
+  }
+  const k = e.target.closest(".lk, .chip[data-id]");
+  if(k){ select(kindOf(k.dataset.id), k.dataset.id); showTab("graph"); }
+});
+window.addEventListener("resize", () => { if(state.tab === "graph") requestAnimationFrame(drawEdges); });
+mqMobile.addEventListener("change", () => { if(state.tab === "graph") requestAnimationFrame(drawEdges); });
+
+/* ---------- 启动 ---------- */
+document.getElementById("credit").innerHTML =
+  '<span>由 <b>' + AUTHOR.name + '</b> 制作</span>'
+  + '<span>邮箱:<a href="mailto:' + AUTHOR.email + '">' + AUTHOR.email + '</a></span>';
+document.title = DATA.title;
+document.getElementById("pageTitle").textContent = DATA.title;
+document.getElementById("pageScope").textContent = "范围:" + DATA.scope;
+document.getElementById("metaLead").textContent = "这 " + DATA.meta.length + " 个词是整个领域的积木:去掉任何一个,后面的词都拼不出来。每个词下面列出了它参与组成的术语,点一下可以回到图谱。";
+buildGraph();
+renderPanel();
+renderApps();
+renderQuiz();
+requestAnimationFrame(drawEdges);
+</script>
+</body>
+</html>
