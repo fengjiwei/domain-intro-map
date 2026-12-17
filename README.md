@@ -6,6 +6,8 @@
 
 > 这是一个 [TRAE](https://www.trae.ai) Skill：让 AI 按固定方法为你生成某个领域的入门图谱，而不是随手写一篇教程。
 
+> 🌐 **在线预览**：[领域扫盲 · 入门图谱馆](https://37ohmfbzfwszklohi9i.traesite.cn/#/) —— 用本 Skill 生成的图谱都收在这里，AI、摄影、自媒体三册可直接打开看。
+
 ## 它长什么样
 
 生成的 HTML 有七个标签页：
