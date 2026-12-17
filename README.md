@@ -1,152 +1,62 @@
 # 领域入门图谱生成器 · domain-intro-map
 
-把一个陌生领域拆成几个「元概念」，再用它们一层层拼出术语和应用，最后生成一个**可直接在浏览器打开的单文件 HTML**。
+把一个陌生领域拆成几个「元概念」，再用它们一层层拼出术语和应用。
+核心理念：**元概念 + 三层词谱**，检验标准是「能用元概念把术语拼出来」。
+生成的图谱有七个标签页：组合图谱、应用地图、元概念、组合规则、
+易混辨析、演化史、练习。
 
-产物不依赖任何 CDN、字体或网络请求，双击即可离线查看。
+## 两个分支，两种产物
 
-> 这是一个 [TRAE](https://www.trae.ai) Skill：让 AI 按固定方法为你生成某个领域的入门图谱，而不是随手写一篇教程。
-
-## 它长什么样
-
-生成的 HTML 有七个标签页：
-
-| 标签页 | 内容 |
-|---|---|
-| **组合图谱** | 所有元概念与术语的连线图，点一个词高亮它和它的组成部分 |
-| **应用地图** | 按场景分组的实际用法，每个都给出「公式 + 原理 + 一句话技巧」 |
-| **元概念** | 整个领域的「积木」：每块积木用一句大白话和一个生活比喻解释 |
-| **组合规则** | 「什么变大 → 结果怎样」的取舍关系 |
-| **易混辨析** | 成对术语的逐项对比表 |
-| **演化史** | 领域关键节点，标注每个节点改动了哪个元概念 |
-| **练习** | 「看公式猜术语」单选 + 「拆新词多选」，带判分与解析 |
-
-## 响应式与移动端
-
-生成的 HTML 自适应手机、平板和桌面，无需任何配置，点击、展开、答题等操作在触屏上均可用。
-
-| 视口宽度 | 布局 |
-|---|---|
-| ≤ 940px | 组合图谱**竖排单列**（元概念 → L1 → L2 → L3），详情面板移到图谱下方，连线走右侧留白通道 |
-| 941–1100px | 组合图谱**四列横排** + 右侧面板（面板、列距、列宽自动收紧） |
-| > 1100px | 桌面布局 |
-
-以上断点覆盖常见设备：手机竖屏（如 390×844）、手机横屏（如 932×430）、平板竖屏（iPad 768/820/834）走竖排单列；平板横屏与 Pro 系列（≥ 1024）走四列且无需横向滚动。手机与竖屏平板点击任意词后，详情面板会自动滚入视野。
-
-## 核心理念：元概念 + 三层词谱
-
-不按「章节」组织知识，而是找出这个领域**删掉就无法讨论**的少数几个概念（元概念），再用它们组合：
-
-- **元概念**（5–12 个）：领域的底层积木，每个配一句不含术语的大白话和一个生活比喻。
-- **术语**（12–20 个，分三层）：
-  - **L1**：公式里只有 1–2 个元概念。
-  - **L2**：公式里至少 1 个 L1 术语 + 其他。
-  - **L3**：公式里至少 2 个 L2 术语。
-- **应用**（20–30 个）：普通、日常的应用排前面，按类别分组。
-
-检验标准很简单：**能用元概念把术语拼出来**。拼不出来，要么补一个中间术语，要么补一个缺失的元概念。
-
-## 仓库结构
-
-```
-domain-intro-map/
-├── SKILL.md                    # Skill 说明与写作规范（TRAE 加载入口）
-├── build.js                    # 校验数据 + 注入模板 + 输出 HTML
-├── template.html               # 已验证的界面模板（七个标签页、连线、判分）
-└── references/
-    └── ai-example.js           # 完整示例数据：AI 领域
-```
-
-- `template.html` 是单文件（内联 CSS/JS），含 `__DATA__` 占位符，**请勿修改**。
-- `references/ai-example.js` 是一份通过全部校验的真实数据，可作为写作参考。
-
-## 快速开始
-
-需要 [Node.js](https://nodejs.org)（仅用到内置模块，无第三方依赖）。
-
-```bash
-# 1. 准备一份数据文件，例如 my-domain.data.js（一个 JS 对象字面量，字段见下）
-# 2. 生成 HTML
-node build.js my-domain.data.js my-domain.html
-```
-
-生成的 `my-domain.html` 直接双击用浏览器打开即可。
-
-可选参数：
-
-```bash
-node build.js my-domain.data.js my-domain.html --lenient
-# --lenient：分层组合规则只告警、不中断（默认报错并拒绝生成）
-```
-
-### 升级旧产物（兼容移动端）
-
-用旧版本生成的 HTML 已内嵌完整数据，无需手工改样式，直接升级到最新模板即可：
-
-```bash
-node upgrade.js 旧的图谱.html
-# 输出 旧的图谱.mobile.html，内容不变，界面与交互升级到最新版（含移动端适配）
-```
-
-支持一次传多个文件，例如 `node upgrade.js *.html`；非本技能生成、找不到内嵌数据的文件会被自动跳过。
-
-## 数据文件字段
-
-| 字段 | 数量 | 每项必须有 |
+| 分支 | 产物 | 适合场景 |
 |---|---|---|
-| `title`、`scope` | 各 1 个字符串 | 页面标题、一句话范围说明 |
-| `meta` | 5–12 | `id` `name` `plain` `metaphor` |
-| `terms` | 12–20 | `id` `name` `level`(1/2/3) `formula` `brief` `metaphor` `examples` `weakness` `deeper` `faq{q,a}` |
-| `categories` | 4–6 | `id` `name` |
-| `apps` | 20–30（每类 5–6） | `id` `cat` `formula` `name` `principle` `tip` |
-| `rules` | 6–8 | `a` `b` |
-| `confusions` | 5–8 | `a` `b` `common` `rows`（3 行，每行 `[对比项, A, B]`）`one` |
-| `history` | 6–10 | `y` `ev` `meta` `terms` `solved` |
-| `quiz1` | 5 | `f` `options`（4 个）`answer` `explain` |
-| `quiz2` | 5 | `name` `desc` `answer`（元概念 id 数组）`explain` |
+| `main` | 单文件 HTML（数据注入 `template.html`） | 双击离线打开、单册分享、不依赖任何站点 |
+| `json-only`（本分支） | 只生成 `data/domains/<slug>.json` | 批量扩领域、收进「领域扫盲 · 入门图谱馆」统一模板渲染 |
 
-`formula` 是数组，每项为 `{ id, note? }`，其中 `id` 指向某个元概念或术语。
+`json-only` 分支不生成 HTML，也不改模板：AI 只写一份 JSON 并跑校验，
+图谱馆站点用同一套模板按 `?d=<slug>` 请求 JSON 渲染；需要单册离线文件时，
+在图谱馆仓库执行 `node build.mjs --export <slug>` 即可导出。
+这样批量生成时不必反复输出模板，改一个概念也只改 JSON 里的几行。
 
-```js
-{
-  title: "AI 入门 · 组合图谱",
-  scope: "以大语言模型（聊天类 AI）为主线；图像、声音类 AI 只在应用地图里出现",
-  meta: [
-    { id: "param", name: "参数", plain: "机器内部亿万个可以微调的小旋钮。", metaphor: "调音台上密密麻麻的推子。" }
-  ],
-  terms: [
-    {
-      id: "predict", name: "预测", level: 1,
-      formula: [{ id: "param" }, { id: "ctx" }],
-      brief: "机器看完前面的内容，给「下一块可能是什么」逐个打分。",
-      metaphor: "输入法在你打完「今天天气真」之后，弹出「好」「不错」「热」。",
-      examples: ["搜索框的自动补全。"],
-      weakness: "因为它只根据上下文打分，所以上下文里没有的信息，它只能靠猜。",
-      deeper: "这些分数叫「概率分布」。",
-      faq: { q: "AI 不是在思考吗？", a: "「预测下一块」是它的基本动作。" }
-    }
-  ]
-  // categories / apps / rules / confusions / history / quiz1 / quiz2 略
-}
+## json-only 分支文件
+
+```
+├── SKILL.md              Skill 说明与写作规范（只生成 JSON 的流程）
+├── validate.mjs          数据校验（与图谱馆站点 tools/validate.mjs 规则一致）
+└── references/
+    └── schema.md         字段说明与瘦身示例（每字段一两个例子）
 ```
 
-## 校验规则
+`main` 分支的 `template.html`、`build.js`、`references/ai-example.js`、
+`docs/` 在本分支保持原样未动，单文件模式随时可切回 `main` 使用。
 
-`build.js` 会在生成前检查（不通过则拒绝输出）：
+## 使用（json-only）
 
-- 各字段数量范围（见上表），且至少各有一个 L1 / L2 / L3 术语。
-- 所有 `id` 唯一，公式引用的 `id` 必须存在。
-- 分层规则：L1 只含元概念；L2 至少含 1 个 L1；L3 至少含 2 个 L2。
-- 每个应用类别恰好 5–6 项。
-- `quiz2` 的新词不能和词谱里的术语重名。
-- 元概念名、术语名、别名互不重复（面板里靠名称把词变成可点击链接）。
+把本分支目录放到 TRAE 的 Skills 目录下，加载后直接说：
 
-## 作为 TRAE Skill 使用
+> 帮我入门「XX 领域」，生成图谱 JSON。
 
-把本目录放到 TRAE 的 Skills 目录下，加载后直接说：
+Skill 会定范围与 slug、选元概念、写 `data/domains/<slug>.json`，
+然后运行校验：
 
-> 帮我入门「XX 领域」，生成图谱。
+```bash
+node validate.mjs data/domains/<slug>.json
+```
 
-Skill 会按 `SKILL.md` 的流程自动定范围、选元概念、写数据、跑 `build.js`，最后只留下生成的 HTML。
+校验检查：数量范围（元概念 5-12、术语 12-20、应用 20-30 且每类 5-6 等）、
+id 唯一、公式引用存在、L1/L2/L3 分层、名称不重复、练习答案合法，
+以及 JSON 版新字段 `schemaVersion` / `slug` / `category` / `keywords`。
+报错时只改对应几行再跑，不要整份重写。
+
+生成后把 JSON 放进图谱馆仓库的 `data/domains/`，执行 `node build.mjs`
+即可收进馆藏，地址为 `index.html?d=<slug>`。
+
+## 数据字段
+
+见 `references/schema.md`。顶层字段：
+`schemaVersion`、`slug`、`title`、`scope`、`category`、`desc`、`keywords`、
+`meta`、`terms`、`categories`、`apps`、`rules`、`confusions`、`history`、
+`quiz1`、`quiz2`。`formula` 是数组，每项 `{"id": "...", "note": "可选"}`，
+指向元概念或术语。
 
 ## 作者与致谢
 
@@ -154,8 +64,6 @@ Skill 会按 `SKILL.md` 的流程自动定范围、选元概念、写数据、�
 - 邮箱：ajiemos@163.com
 - 本技能的思路参考大佬「特科 viktor」的提示词。
 
-生成 HTML 的底部会显示作者名称与邮箱，定义在 [template.html](file:///Users/fengjiwei/skills/domain-intro-map/template.html) 的 `AUTHOR` 常量里，修改名称、邮箱或增加平台账号时只改这一处。
-
 ## 许可
 
-MIT License（建议）。
+MIT License
